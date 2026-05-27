@@ -1,5 +1,6 @@
 /**
  * T-13 — Prompt list page.
+ * T-14 — Filter bar integration.
  *
  * Route: /prompts
  * Reads searchParams: page, q, output_types, tag_ids
@@ -9,11 +10,13 @@
  */
 import type { Metadata } from 'next'
 
+import { FilterBar } from '@/components/filters/FilterBar'
 import { EmptyState } from '@/components/prompt/EmptyState'
 import { Pagination } from '@/components/prompt/Pagination'
 import { PromptCard } from '@/components/prompt/PromptCard'
 import { ITEMS_PER_PAGE } from '@/lib/constants'
 import { getPrompts } from '@/lib/api/prompts'
+import { getTags } from '@/lib/api/tags'
 import type { OutputType } from '@/types/api'
 
 // ---------------------------------------------------------------------------
@@ -89,17 +92,24 @@ export default async function PromptsPage({ searchParams }: PromptsPageProps) {
     .map(Number)
     .filter((n) => Number.isFinite(n) && n > 0)
 
-  // Server-side fetch (ISR 60s)
-  const data = await getPrompts({
-    page,
-    page_size: ITEMS_PER_PAGE,
-    output_types: outputTypes.length ? outputTypes : undefined,
-    tag_ids: tagIds.length ? tagIds : undefined,
-    q,
-  })
+  // Server-side fetch (ISR 60s) — run in parallel
+  const [data, availableTags] = await Promise.all([
+    getPrompts({
+      page,
+      page_size: ITEMS_PER_PAGE,
+      output_types: outputTypes.length ? outputTypes : undefined,
+      tag_ids: tagIds.length ? tagIds : undefined,
+      q,
+    }),
+    getTags(),
+  ])
 
   const { items, total, total_pages } = data
-  const hasFilters = !!q || outputTypes.length > 0 || tagIds.length > 0
+
+  // Stable key forces FilterBar to remount when URL filters change externally
+  // (e.g. browser back/forward), resetting its local state to match the URL.
+  const filterKey =
+    [...outputTypes].sort().join(',') + '|' + [...tagIds].sort().join(',')
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-10">
@@ -118,47 +128,52 @@ export default async function PromptsPage({ searchParams }: PromptsPageProps) {
         <p className="text-sm text-muted-foreground">
           {total > 0 ? (
             <>
-              {total.toLocaleString('vi-VN')} prompt
-              {total > 1 ? '' : ''} · trang {page}/{total_pages}
+              {total.toLocaleString('vi-VN')} prompt · trang {page}/{total_pages}
             </>
           ) : null}
         </p>
       </div>
 
-      {/* ── Content ───────────────────────────────────────────────── */}
-      {items.length === 0 ? (
-        <EmptyState query={q} />
-      ) : (
-        <>
-          {/* Grid */}
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {items.map((prompt) => (
-              <PromptCard key={prompt.id} prompt={prompt} />
-            ))}
-          </div>
+      {/* ── Two-column layout: filter sidebar + main content ─────── */}
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+        {/* Filter sidebar */}
+        <div className="w-full lg:sticky lg:top-4 lg:w-72 lg:shrink-0">
+          <FilterBar
+            key={filterKey}
+            initialOutputTypes={outputTypes}
+            initialTagIds={tagIds}
+            initialQuery={q}
+            availableTags={availableTags}
+          />
+        </div>
 
-          {/* Pagination */}
-          {total_pages > 1 && (
-            <div className="mt-10">
-              <Pagination
-                page={page}
-                total_pages={total_pages}
-                searchParams={searchParams}
-              />
-            </div>
+        {/* Main content */}
+        <div className="min-w-0 flex-1">
+          {items.length === 0 ? (
+            <EmptyState query={q} />
+          ) : (
+            <>
+              {/* Grid */}
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
+                {items.map((prompt) => (
+                  <PromptCard key={prompt.id} prompt={prompt} />
+                ))}
+              </div>
+
+              {/* Pagination */}
+              {total_pages > 1 && (
+                <div className="mt-10">
+                  <Pagination
+                    page={page}
+                    total_pages={total_pages}
+                    searchParams={searchParams}
+                  />
+                </div>
+              )}
+            </>
           )}
-        </>
-      )}
-
-      {/* Quick clear-filters hint */}
-      {hasFilters && items.length > 0 && (
-        <p className="mt-6 text-center text-xs text-muted-foreground">
-          Đang lọc kết quả.{' '}
-          <a href="/prompts" className="underline hover:text-foreground">
-            Xoá bộ lọc
-          </a>
-        </p>
-      )}
+        </div>
+      </div>
     </div>
   )
 }

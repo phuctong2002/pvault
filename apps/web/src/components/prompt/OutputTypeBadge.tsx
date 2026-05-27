@@ -14,7 +14,8 @@ interface TypeMeta {
   classes: string
 }
 
-const META: Record<OutputType, TypeMeta> = {
+/** Exported so filter components can reuse the same icon/colour mapping. */
+export const OUTPUT_TYPE_META: Record<OutputType, TypeMeta> = {
   image: {
     label: 'Image',
     Icon: ImageIcon,
@@ -57,7 +58,7 @@ interface OutputTypeBadgeProps {
 }
 
 export function OutputTypeBadge({ type, className }: OutputTypeBadgeProps) {
-  const { label, Icon, classes } = META[type] ?? META.image
+  const { label, Icon, classes } = OUTPUT_TYPE_META[type] ?? OUTPUT_TYPE_META.image
   return (
     <span
       className={cn(
