@@ -1,0 +1,7 @@
+#!/bin/sh
+# PromptVault pre-commit hook
+# Runs lint-staged (ESLint + Prettier) on staged files
+# then TypeScript type-check on the web app
+
+cd apps/web && npx lint-staged
+cd apps/web && npm run type-check

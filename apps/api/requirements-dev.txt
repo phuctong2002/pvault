@@ -1,0 +1,14 @@
+# ── PromptVault API — Dev / Test dependencies ─────────────────────────────
+# Install alongside requirements.txt:
+#   pip install -r requirements.txt -r requirements-dev.txt
+
+# Test runner
+pytest==7.4.4
+pytest-asyncio==0.23.7   # async test support (asyncio_mode = auto)
+pytest-cov==5.0.0        # coverage reporting
+
+# Async compatibility (required by pytest-asyncio)
+anyio[trio]==4.4.0
+
+# Linter (also run standalone: ruff check .)
+ruff==0.4.7

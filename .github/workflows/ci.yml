@@ -1,0 +1,226 @@
+# ── PromptVault · CI Workflow ─────────────────────────────────────────────
+# Triggers: every pull_request targeting main
+# Jobs (all run in parallel where possible):
+#   fe-lint      → ESLint + Prettier format check
+#   fe-typecheck → TypeScript strict type-check (tsc --noEmit)
+#   fe-build     → next build (depends on lint + typecheck)
+#   be-lint      → Ruff Python linter
+#   be-test      → pytest unit tests + coverage (all mocked, no services needed)
+
+name: CI
+
+on:
+  pull_request:
+    branches: [main, master]
+  # Also run on direct pushes to main so the "CI" status is visible
+  # and cd.yml (workflow_run trigger) can reference it.
+  push:
+    branches: [main, master]
+
+# Cancel in-progress runs for the same branch (saves minutes on rapid pushes)
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ─────────────────────────────────────────────────────────────────
+  # Frontend — Lint (ESLint + Prettier)
+  # ─────────────────────────────────────────────────────────────────
+  fe-lint:
+    name: "FE · Lint & Format"
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: Prettier format check
+        run: npm run format:check
+
+  # ─────────────────────────────────────────────────────────────────
+  # Frontend — TypeScript
+  # ─────────────────────────────────────────────────────────────────
+  fe-typecheck:
+    name: "FE · TypeScript"
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npm run type-check
+
+  # ─────────────────────────────────────────────────────────────────
+  # Frontend — Build (next build)
+  # Must pass lint AND typecheck before wasting time on a full build
+  # ─────────────────────────────────────────────────────────────────
+  fe-build:
+    name: "FE · Build"
+    needs: [fe-lint, fe-typecheck]
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+        env:
+          # Provide the env vars Next.js needs at build time.
+          # At build time there is no real API server — static generation
+          # only; the value is just for NEXT_PUBLIC_* substitution.
+          NEXT_PUBLIC_API_URL: http://localhost:8000
+          # Silence Next.js telemetry in CI
+          NEXT_TELEMETRY_DISABLED: 1
+
+  # ─────────────────────────────────────────────────────────────────
+  # Backend — Lint (Ruff)
+  # ─────────────────────────────────────────────────────────────────
+  be-lint:
+    name: "BE · Lint (ruff)"
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/api
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: apps/api/requirements*.txt
+
+      - name: Install ruff
+        run: pip install ruff==0.4.7
+
+      - name: Ruff lint check
+        run: ruff check .
+
+  # ─────────────────────────────────────────────────────────────────
+  # Backend — Unit Tests (pytest)
+  # All tests are fully mocked — no real PostgreSQL/Redis/R2 needed.
+  # RS256 key pair is generated on-the-fly so no secrets are required.
+  # ─────────────────────────────────────────────────────────────────
+  be-test:
+    name: "BE · Tests (pytest)"
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/api
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: apps/api/requirements*.txt
+
+      - name: Install system libs (libmagic, libpq)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libmagic1 libpq-dev
+
+      - name: Install Python dependencies
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Generate test RS256 key pair
+        # Creates a throwaway key pair used only by JWT unit tests.
+        # No secrets required — keys are valid only for this job run.
+        run: |
+          openssl genrsa -out /tmp/test_private.pem 2048 2>/dev/null
+          openssl rsa -in /tmp/test_private.pem -pubout -out /tmp/test_public.pem 2>/dev/null
+          {
+            echo 'RS256_PRIVATE_KEY<<EOF'
+            cat /tmp/test_private.pem
+            echo 'EOF'
+          } >> "$GITHUB_ENV"
+          {
+            echo 'RS256_PUBLIC_KEY<<EOF'
+            cat /tmp/test_public.pem
+            echo 'EOF'
+          } >> "$GITHUB_ENV"
+
+      - name: Run pytest
+        run: |
+          pytest tests/ -v \
+            --cov=api \
+            --cov-report=xml:coverage.xml \
+            --cov-report=term-missing
+        env:
+          APP_ENV: test
+          # DB/Redis URLs — not actually connected (tests are mocked),
+          # but pydantic-settings validates format on import.
+          DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/promptvault_test
+          REDIS_URL: redis://localhost:6379/0
+          # R2 placeholders (mocked in all tests)
+          R2_ACCOUNT_ID: ci-placeholder
+          R2_ACCESS_KEY_ID: ci-placeholder
+          R2_SECRET_ACCESS_KEY: ci-placeholder
+          R2_BUCKET_NAME: ci-test-bucket
+          R2_PUBLIC_DOMAIN: ""
+          CORS_ORIGINS: "http://localhost:3000"
+          # RS256 keys injected by the step above
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v4
+        if: always()
+        with:
+          files: apps/api/coverage.xml
+          flags: backend
+          # fail_ci_if_error: false so a missing Codecov token doesn't break CI
+          fail_ci_if_error: false
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}

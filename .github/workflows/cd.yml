@@ -1,0 +1,171 @@
+# ── PromptVault · CD Workflow ─────────────────────────────────────────────
+# Triggers: only when the CI workflow completes successfully on main
+#
+# Strategy:
+#   • FE (Next.js) → Vercel via CLI (--prod)
+#     Vercel also has a built-in GitHub integration that auto-deploys on push;
+#     using the CLI here gives us explicit control, a deploy URL as output,
+#     and lets us gate deploy behind full CI.
+#
+#   • BE (FastAPI) → Railway via CLI (railway up --detach)
+#     After deploy, a health-check loop polls GET /health until 200 or timeout.
+#
+# Required GitHub Secrets (see .github/SECRETS.md for full list):
+#   VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID
+#   RAILWAY_TOKEN, RAILWAY_SERVICE_NAME, RAILWAY_API_URL
+
+name: CD
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main, master]
+
+jobs:
+  # ─────────────────────────────────────────────────────────────────
+  # Guard — only proceed if CI passed
+  # ─────────────────────────────────────────────────────────────────
+  guard:
+    name: "Guard · CI must pass"
+    runs-on: ubuntu-latest
+    # Skip the entire CD if CI failed or was cancelled
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    steps:
+      - name: CI passed — starting deploy
+        run: |
+          echo "✅ CI conclusion: ${{ github.event.workflow_run.conclusion }}"
+          echo "📦 Deploying commit: ${{ github.event.workflow_run.head_sha }}"
+
+  # ─────────────────────────────────────────────────────────────────
+  # Deploy Frontend → Vercel
+  # ─────────────────────────────────────────────────────────────────
+  deploy-fe:
+    name: "Deploy FE → Vercel"
+    needs: guard
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      # The Vercel deployment URL is set as output and used here
+      url: ${{ steps.vercel-deploy.outputs.deploy_url }}
+
+    defaults:
+      run:
+        working-directory: apps/web
+
+    steps:
+      - name: Checkout (exact CI commit)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Vercel CLI
+        run: npm install --global vercel@latest
+
+      # Pull project settings + env vars from Vercel dashboard.
+      # This reads VERCEL_ORG_ID + VERCEL_PROJECT_ID from env to locate the project.
+      - name: Pull Vercel environment
+        run: |
+          vercel pull --yes --environment=production \
+            --token="${{ secrets.VERCEL_TOKEN }}"
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+      # Build the Next.js app in Vercel's build pipeline (output → .vercel/output)
+      - name: Build for production
+        run: |
+          vercel build --prod \
+            --token="${{ secrets.VERCEL_TOKEN }}"
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          NEXT_TELEMETRY_DISABLED: 1
+
+      # Deploy the pre-built output and capture the deployment URL
+      - name: Deploy to Vercel production
+        id: vercel-deploy
+        run: |
+          DEPLOY_URL=$(vercel deploy --prebuilt --prod \
+            --token="${{ secrets.VERCEL_TOKEN }}" 2>&1 | tail -1)
+          echo "deploy_url=$DEPLOY_URL" >> "$GITHUB_OUTPUT"
+          echo "🚀 Deployed FE to: $DEPLOY_URL"
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+  # ─────────────────────────────────────────────────────────────────
+  # Deploy Backend → Railway
+  # ─────────────────────────────────────────────────────────────────
+  deploy-be:
+    name: "Deploy BE → Railway"
+    needs: guard
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+
+    steps:
+      - name: Checkout (exact CI commit)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Install Railway CLI
+        # Official Railway install script
+        run: curl -fsSL https://railway.app/install.sh | sh
+
+      - name: Deploy API service to Railway
+        working-directory: apps/api
+        # --detach: returns immediately; Railway builds in the background.
+        # The health-check step below waits for it to come up.
+        run: railway up --service="${{ secrets.RAILWAY_SERVICE_NAME }}" --detach
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+
+      - name: Health check — wait for deployment
+        # Polls GET /health every 15s for up to 10 attempts (≈2.5 min).
+        # Railway typically deploys in 1–2 minutes.
+        run: |
+          HEALTH_URL="${{ secrets.RAILWAY_API_URL }}/health"
+          echo "⏳ Polling $HEALTH_URL (max 10 attempts × 15s = 150s)..."
+          sleep 20  # give Railway time to start the build
+
+          for i in $(seq 1 10); do
+            STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$HEALTH_URL" 2>/dev/null || echo "000")
+            if [ "$STATUS" = "200" ]; then
+              echo "✅ Health check passed (attempt $i) — API is live"
+              exit 0
+            fi
+            echo "  Attempt $i/10 — HTTP $STATUS — retrying in 15s..."
+            sleep 15
+          done
+
+          echo "❌ Health check failed after 10 attempts — check Railway logs"
+          exit 1
+
+  # ─────────────────────────────────────────────────────────────────
+  # Notify on failure
+  # ─────────────────────────────────────────────────────────────────
+  notify-failure:
+    name: "Notify · Deploy failed"
+    needs: [deploy-fe, deploy-be]
+    runs-on: ubuntu-latest
+    if: ${{ failure() }}
+    steps:
+      - name: Log failure
+        run: |
+          echo "❌ Deployment failed for commit ${{ github.event.workflow_run.head_sha }}"
+          echo "Check the logs above for details."
+          echo "FE job: ${{ needs.deploy-fe.result }}"
+          echo "BE job: ${{ needs.deploy-be.result }}"
+          # TODO Sprint 4: add Slack/email notification via secrets.SLACK_WEBHOOK_URL

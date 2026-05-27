@@ -1,0 +1,126 @@
+# ── PromptVault — Docker Compose (local development) ──────────────────────
+# Services: postgres · redis · api (hot-reload) · web (hot-reload)
+#
+# Usage:
+#   make dev          — start all 4 services
+#   make migrate      — run alembic upgrade head inside api container
+#   make seed         — run seed script inside api container
+#   make test         — run pytest inside api container
+#   make logs         — tail all service logs
+#   make down         — stop and remove containers (keeps volumes)
+#   make clean        — stop, remove containers AND volumes
+
+version: "3.9"
+
+# ── Named volumes ──────────────────────────────────────────────────────────
+volumes:
+  postgres_data:
+  redis_data:
+
+# ── Shared network ─────────────────────────────────────────────────────────
+networks:
+  promptvault:
+    driver: bridge
+
+# ── Services ───────────────────────────────────────────────────────────────
+services:
+
+  # ── PostgreSQL 15 ─────────────────────────────────────────────────────
+  postgres:
+    image: postgres:15-alpine
+    container_name: promptvault_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-promptvault}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    networks:
+      - promptvault
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-promptvault}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  # ── Redis 7 ───────────────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: promptvault_redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes --requirepass "${REDIS_PASSWORD:-}"
+    volumes:
+      - redis_data:/data
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    networks:
+      - promptvault
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+  # ── FastAPI (hot-reload) ───────────────────────────────────────────────
+  api:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+      target: runtime          # use runtime stage; --reload handles hot-reload
+    container_name: promptvault_api
+    restart: unless-stopped
+    env_file:
+      - ./apps/api/.env
+    environment:
+      # Override host-based URLs with Docker service names
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-promptvault}
+      REDIS_URL: redis://:${REDIS_PASSWORD:-}@redis:6379/0
+    volumes:
+      # Mount source for hot-reload (uvicorn --reload watches /app)
+      - ./apps/api:/app
+      # Prevent node_modules / __pycache__ from being overwritten by host
+      - /app/__pycache__
+    ports:
+      - "${API_PORT:-8000}:8000"
+    networks:
+      - promptvault
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/health')\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  # ── Next.js 14 (hot-reload) ────────────────────────────────────────────
+  web:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile
+      target: deps             # only install deps; CMD is overridden below
+    container_name: promptvault_web
+    restart: unless-stopped
+    command: npm run dev
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:${API_PORT:-8000}
+      # Internal container-to-container URL (SSR calls)
+      API_INTERNAL_URL: http://api:8000
+    volumes:
+      - ./apps/web:/app
+      - /app/node_modules        # preserve installed modules
+      - /app/.next               # preserve build cache
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    networks:
+      - promptvault
+    depends_on:
+      - api
