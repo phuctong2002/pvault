@@ -1,7 +1,9 @@
+import { Suspense } from 'react'
 import Link from 'next/link'
-import { Layers, Search } from 'lucide-react'
+import { Layers } from 'lucide-react'
 
 import { MobileMenu } from './MobileMenu'
+import { SearchInput, SearchInputFallback } from './SearchInput'
 
 // ---------------------------------------------------------------------------
 // Desktop nav links
@@ -10,7 +12,9 @@ import { MobileMenu } from './MobileMenu'
 const NAV_LINKS = [{ href: '/prompts', label: 'Khám phá' }]
 
 // ---------------------------------------------------------------------------
-// Header — Server Component (MobileMenu is the only client island)
+// Header — Server Component
+// SearchInput is a client island wrapped in Suspense so useSearchParams()
+// doesn't force the whole layout into dynamic rendering.
 // ---------------------------------------------------------------------------
 
 export function Header() {
@@ -28,22 +32,16 @@ export function Header() {
         </Link>
 
         {/* ── Search ──────────────────────────────────────────────── */}
-        {/* GET form → /prompts?q=... — no JS required */}
-        <form action="/prompts" method="GET" className="flex-1" role="search">
-          <div className="relative mx-auto max-w-md">
-            <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden
-            />
-            <input
-              type="search"
-              name="q"
-              placeholder="Tìm kiếm prompt…"
-              aria-label="Tìm kiếm prompt"
-              className="h-9 w-full rounded-full border bg-muted/50 pl-9 pr-4 text-sm outline-none ring-offset-background placeholder:text-muted-foreground focus:bg-background focus:ring-2 focus:ring-ring focus:ring-offset-2"
-            />
-          </div>
-        </form>
+        {/*
+         * Suspense fallback = static <form> that works without JS.
+         * Once hydrated, SearchInput takes over with debounced URL updates
+         * that preserve active filter params (output_types, tag_ids).
+         */}
+        <div className="flex-1">
+          <Suspense fallback={<SearchInputFallback />}>
+            <SearchInput />
+          </Suspense>
+        </div>
 
         {/* ── Desktop nav ─────────────────────────────────────────── */}
         <nav className="hidden items-center gap-1 md:flex" aria-label="Điều hướng chính">
