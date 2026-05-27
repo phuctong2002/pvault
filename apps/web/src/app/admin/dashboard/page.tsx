@@ -18,7 +18,8 @@ export default function AdminDashboardPage() {
   // We can read the access token from cookies on the server if needed
   // (used here just to show the admin is authenticated)
   const cookieStore = cookies()
-  const isAuthenticated = cookieStore.has('access_token')
+  // Cookie presence used by middleware; reading here for future server-side personalisation
+  cookieStore.has('access_token')
 
   return (
     <div className="flex min-h-screen flex-col">

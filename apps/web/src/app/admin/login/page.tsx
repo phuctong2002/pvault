@@ -13,7 +13,7 @@
  *   • Network/server      → "Không thể kết nối đến máy chủ"
  */
 
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -41,9 +41,9 @@ const loginSchema = z.object({
 
 type LoginFormValues = z.infer<typeof loginSchema>
 
-// ─── Component ────────────────────────────────────────────────────────────────
+// ─── Inner component (uses useSearchParams — must be inside Suspense) ─────────
 
-export default function AdminLoginPage() {
+function LoginForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const callbackUrl = searchParams.get('callbackUrl') ?? '/admin/dashboard'
@@ -217,5 +217,15 @@ export default function AdminLoginPage() {
         PromptVault &copy; {new Date().getFullYear()} — Chỉ dành cho Admin
       </p>
     </div>
+  )
+}
+
+// ─── Page export — wraps LoginForm in Suspense (required for useSearchParams) ─
+
+export default function AdminLoginPage() {
+  return (
+    <Suspense>
+      <LoginForm />
+    </Suspense>
   )
 }
