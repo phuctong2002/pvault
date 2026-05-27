@@ -122,20 +122,36 @@ Swagger UI available at `http://localhost:8000/docs` when the API is running.
 
 | Sprint | Status | Deliverable |
 |---|---|---|
-| Sprint 1 — Setup & Foundation | 🔄 In Progress | Local dev stack, DB schema, auth |
-| Sprint 2 — Core API + Public UI | ⏳ Pending | Search, browse, copy prompts |
+| Sprint 1 — Setup & Foundation | ✅ Done | Local dev stack, DB schema, auth, rate limiting, prompt & tag API |
+| Sprint 2 — Core API + Public UI | 🔄 In Progress | Search, browse, copy prompts |
 | Sprint 3 — Admin Dashboard | ⏳ Pending | CRUD prompts, upload media |
 | Sprint 4 — Search, Polish & Deploy | ⏳ Pending | Production live |
 
 ## Task Completion
 
+### Sprint 1 — Setup & Foundation
+
 | Task | Description | Status |
 |---|---|---|
-| T-01 | Project structure (monorepo, Next.js, Tailwind, Husky) | ✅ |
-| T-02 | FastAPI structure + Pydantic v2 + Swagger | ✅ |
-| T-03 | PostgreSQL schema + Alembic migrations | ⏳ |
-| T-04 | JWT Auth (login/refresh/logout) | ✅ |
-| T-05 | Redis + Docker Compose | ✅ |
-| T-06 | Cloudflare R2 upload helper | ✅ |
-| T-07 | Admin login page (Next.js) + middleware | ✅ |
-| T-08 | CI/CD — GitHub Actions (ci.yml + cd.yml) | ✅ |
+| T-01 | Project structure (monorepo, Next.js 14, Tailwind, Husky) | ✅ Done |
+| T-02 | FastAPI structure + Pydantic v2 + Swagger (`GET /health`) | ✅ Done |
+| T-03 | PostgreSQL schema + Alembic migrations + seed data | ✅ Done |
+| T-04 | JWT Auth RS256 — login / refresh / logout + account lockout | ✅ Done |
+| T-05 | Redis + Docker Compose (4 services) + Makefile | ✅ Done |
+| T-06 | Cloudflare R2 client — upload / delete / presigned URL | ✅ Done |
+| T-07 | Admin login page (Next.js) + `middleware.ts` route guard | ✅ Done |
+| T-08 | CI/CD — GitHub Actions (lint → test → build → deploy) | ✅ Done |
+| T-09 | Rate limiting — Slowapi + Redis, 429 + `Retry-After` header | ✅ Done |
+
+### Sprint 2 — Core API + Public UI
+
+| Task | Description | Status |
+|---|---|---|
+| T-10 | CRUD API: Prompts (6 endpoints, audit log, R2 cleanup) | ✅ Done |
+| T-11 | CRUD API: Tags + Media Upload (MIME detect, resize, ffmpeg thumb) | ✅ Done |
+| T-12 | Layout + Component library (Header, Footer, PromptCard, badges, Skeleton) | ✅ Done |
+| T-13 | Prompt list page — SSR + pagination + SEO | ⏳ Pending |
+| T-14 | Filter by tag + output type (URL params, debounce) | ⏳ Pending |
+| T-15 | Search — ILIKE, debounce, combined with filters | ⏳ Pending |
+| T-16 | Prompt detail page — dynamic by output type, lightbox, related | ⏳ Pending |
+| T-17 | Homepage Hero + featured prompts | ⏳ Pending |
