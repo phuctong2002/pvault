@@ -124,5 +124,24 @@ class Prompt(Base):
         "MediaFile", back_populates="prompt", cascade="all, delete-orphan", lazy="selectin"
     )
 
+    # ── Computed helpers (used by Pydantic's from_attributes serialisation) ──────
+
+    @property
+    def content_excerpt(self) -> str:
+        """First 120 characters of content for list views (T-10)."""
+        if len(self.content) <= 120:
+            return self.content
+        return self.content[:120] + "…"
+
+    @property
+    def thumbnail_url(self) -> str | None:
+        """Return the first available thumbnail / media URL (T-10)."""
+        for mf in self.media_files:
+            if mf.thumbnail_url:
+                return mf.thumbnail_url
+            if mf.url:
+                return mf.url
+        return None
+
     def __repr__(self) -> str:
         return f"<Prompt id={self.id} title={self.title!r} type={self.output_type}>"

@@ -1,0 +1,189 @@
+"""
+PromptRepository — all DB queries for the prompts / prompt_tags tables (T-10).
+"""
+from __future__ import annotations
+
+from sqlalchemy import delete, func, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from api.models.prompt import OutputType, Prompt, PromptStatus, PromptTag
+from api.models.tag import Tag
+from api.schemas.prompt import PromptCreate, PromptUpdate
+
+
+class PromptRepository:
+    def __init__(self, db: AsyncSession) -> None:
+        self._db = db
+
+    # ------------------------------------------------------------------
+    # Public reads
+    # ------------------------------------------------------------------
+
+    async def list_public(
+        self,
+        page: int,
+        page_size: int,
+        output_types: list[OutputType] | None = None,
+        tag_ids: list[int] | None = None,
+        q: str | None = None,
+    ) -> tuple[list[Prompt], int]:
+        """
+        Return (items, total) for published prompts.
+
+        Filters:
+          output_types — OR between types
+          tag_ids      — prompts that have AT LEAST ONE of these tags
+          q            — ILIKE on title + content (T-28 will upgrade to tsvector)
+        """
+        filters = [Prompt.status == PromptStatus.PUBLISHED]
+
+        if output_types:
+            filters.append(Prompt.output_type.in_(output_types))
+
+        if tag_ids:
+            # EXISTS subquery avoids duplicate rows when prompt has multiple matching tags
+            tag_exists = (
+                select(PromptTag.prompt_id)
+                .where(
+                    PromptTag.prompt_id == Prompt.id,
+                    PromptTag.tag_id.in_(tag_ids),
+                )
+            ).exists()
+            filters.append(tag_exists)
+
+        if q:
+            term = f"%{q}%"
+            filters.append(
+                or_(
+                    Prompt.title.ilike(term),
+                    Prompt.content.ilike(term),
+                )
+            )
+
+        # Total count (no pagination, no ordering)
+        count_stmt = select(func.count()).select_from(Prompt).where(*filters)
+        total: int = (await self._db.execute(count_stmt)).scalar_one()
+
+        # Paginated items — relationships are loaded via lazy="selectin" on the model
+        stmt = (
+            select(Prompt)
+            .where(*filters)
+            .order_by(Prompt.created_at.desc())
+            .offset((page - 1) * page_size)
+            .limit(page_size)
+        )
+        result = await self._db.execute(stmt)
+        items = list(result.scalars().unique().all())
+
+        return items, total
+
+    async def get_published_by_id(self, prompt_id: int) -> Prompt | None:
+        """Return a single PUBLISHED prompt or None."""
+        stmt = select(Prompt).where(
+            Prompt.id == prompt_id,
+            Prompt.status == PromptStatus.PUBLISHED,
+        )
+        return (await self._db.execute(stmt)).scalar_one_or_none()
+
+    # ------------------------------------------------------------------
+    # Admin reads
+    # ------------------------------------------------------------------
+
+    async def get_by_id(self, prompt_id: int) -> Prompt | None:
+        """Return any prompt by ID (regardless of status) or None."""
+        stmt = select(Prompt).where(Prompt.id == prompt_id)
+        return (await self._db.execute(stmt)).scalar_one_or_none()
+
+    # ------------------------------------------------------------------
+    # Write operations
+    # ------------------------------------------------------------------
+
+    async def create(self, payload: PromptCreate) -> Prompt:
+        """
+        Insert a new prompt and attach tags.
+        Raises ``ValueError`` if any tag_id does not exist.
+        """
+        # Validate tag_ids exist
+        if payload.tag_ids:
+            await self._assert_tags_exist(payload.tag_ids)
+
+        prompt = Prompt(
+            title=payload.title,
+            content=payload.content,
+            output_type=payload.output_type,
+            model_suggestion=payload.model_suggestion,
+            use_case=payload.use_case,
+            negative_prompt=payload.negative_prompt,
+            resolution=payload.resolution,
+            temperature=payload.temperature,
+            style_reference=payload.style_reference,
+            dimensions=payload.dimensions,
+            status=payload.status,
+        )
+        self._db.add(prompt)
+        await self._db.flush()  # get prompt.id
+
+        for tag_id in payload.tag_ids:
+            self._db.add(PromptTag(prompt_id=prompt.id, tag_id=tag_id))
+
+        await self._db.flush()
+        await self._db.refresh(prompt)
+        return prompt
+
+    async def update(self, prompt: Prompt, payload: PromptUpdate) -> Prompt:
+        """
+        Apply partial update to an existing prompt.
+        ``None`` values are skipped (field unchanged).
+        If ``payload.tag_ids`` is not None, tags are fully replaced.
+        """
+        # Updatable scalar fields
+        updatable = (
+            "title", "content", "output_type", "model_suggestion", "use_case",
+            "negative_prompt", "resolution", "temperature", "style_reference",
+            "dimensions", "status",
+        )
+        for field in updatable:
+            value = getattr(payload, field, None)
+            if value is not None:
+                setattr(prompt, field, value)
+
+        # Tag replacement — only when caller explicitly passes tag_ids
+        if payload.tag_ids is not None:
+            if payload.tag_ids:
+                await self._assert_tags_exist(payload.tag_ids)
+            # Delete all existing tag associations then re-create
+            await self._db.execute(
+                delete(PromptTag).where(PromptTag.prompt_id == prompt.id)
+            )
+            for tag_id in payload.tag_ids:
+                self._db.add(PromptTag(prompt_id=prompt.id, tag_id=tag_id))
+
+        await self._db.flush()
+        await self._db.refresh(prompt)
+        return prompt
+
+    async def delete(self, prompt: Prompt) -> None:
+        """
+        Delete a prompt and all its media_files (cascade) and tag associations.
+        R2 object cleanup is handled by the service layer before calling this.
+        """
+        await self._db.delete(prompt)
+        await self._db.flush()
+
+    async def update_status(self, prompt: Prompt, status: PromptStatus) -> Prompt:
+        """Set prompt.status and flush."""
+        prompt.status = status
+        await self._db.flush()
+        await self._db.refresh(prompt)
+        return prompt
+
+    # ------------------------------------------------------------------
+    # Private helpers
+    # ------------------------------------------------------------------
+
+    async def _assert_tags_exist(self, tag_ids: list[int]) -> None:
+        """Raise ``ValueError`` if any tag ID is not in the tags table."""
+        stmt = select(func.count()).select_from(Tag).where(Tag.id.in_(tag_ids))
+        found = (await self._db.execute(stmt)).scalar_one()
+        if found != len(set(tag_ids)):
+            raise ValueError(f"One or more tag_ids not found: {tag_ids}")
