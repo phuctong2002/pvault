@@ -1,20 +1,14 @@
 """
-Pydantic v2 schemas for media file resources.
-Full upload implementation in T-11.
+Pydantic v2 schemas for media file resources (T-11).
 """
 from __future__ import annotations
 
 from datetime import datetime
-from enum import Enum
 from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
-
-class MediaFileType(str, Enum):
-    IMAGE = "image"
-    VIDEO = "video"
-    THUMBNAIL = "thumbnail"
+from api.models.media_file import MediaFileType
 
 
 class MediaResponse(BaseModel):
@@ -23,7 +17,9 @@ class MediaResponse(BaseModel):
     id: int
     prompt_id: int
     file_type: MediaFileType
-    url: str = Field(description="Pre-signed URL valid for 1 hour")
+    url: str = Field(description="Pre-signed or public URL for the media object")
     thumbnail_url: Optional[str] = None
     size_bytes: int
+    original_filename: Optional[str] = None
+    mime_type: Optional[str] = None
     created_at: datetime
