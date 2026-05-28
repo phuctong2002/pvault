@@ -1,0 +1,22 @@
+/**
+ * T-30 — robots.txt
+ * Next.js 14 generates /robots.txt from this file.
+ */
+
+import type { MetadataRoute } from 'next'
+
+const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://promptvault.io'
+
+export default function robots(): MetadataRoute.Robots {
+  return {
+    rules: [
+      {
+        userAgent: '*',
+        allow: '/',
+        disallow: ['/admin/', '/api/'],
+      },
+    ],
+    sitemap: `${BASE_URL}/sitemap.xml`,
+    host: BASE_URL,
+  }
+}

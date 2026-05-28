@@ -5,11 +5,22 @@ Coordinates:
   • PromptRepository  — DB queries
   • AuditRepository   — write-audit trail (SR-15)
   • R2 client         — media cleanup on delete (best-effort)
+  • Redis cache       — list / detail response caching (T-27)
+
+Cache strategy
+--------------
+  list_public(...)   → key ``prompts:list:{sha256(canonical_params)[:16]}``  TTL 300s
+  get_public(id)     → key ``prompts:detail:{id}``                           TTL 300s
+  Any write op       → invalidate pattern ``prompts:*``
+  Redis unavailable  → silently fall through to DB (never raise)
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
 
+from api.core.redis import cache_get, cache_invalidate, cache_set
 from api.models.audit_log import AuditAction
 from api.models.prompt import OutputType, Prompt, PromptStatus
 from api.repositories.audit_repository import AuditRepository
@@ -18,6 +29,9 @@ from api.schemas.common import PaginatedResponse
 from api.schemas.prompt import PromptCreate, PromptListItem, PromptResponse, PromptUpdate
 
 logger = logging.getLogger(__name__)
+
+_LIST_TTL = 300   # 5 minutes
+_DETAIL_TTL = 300
 
 
 # ---------------------------------------------------------------------------
@@ -35,6 +49,33 @@ class PromptTagNotFoundError(Exception):
 
 
 # ---------------------------------------------------------------------------
+# Cache key helpers
+# ---------------------------------------------------------------------------
+
+def _list_cache_key(
+    page: int,
+    page_size: int,
+    output_types: list[OutputType] | None,
+    tag_ids: list[int] | None,
+    q: str | None,
+) -> str:
+    params = {
+        "page": page,
+        "page_size": page_size,
+        "output_types": sorted(t.value for t in output_types) if output_types else [],
+        "tag_ids": sorted(tag_ids) if tag_ids else [],
+        "q": (q or "").strip().lower(),
+    }
+    canonical = json.dumps(params, sort_keys=True)
+    digest = hashlib.sha256(canonical.encode()).hexdigest()[:16]
+    return f"prompts:list:{digest}"
+
+
+def _detail_cache_key(prompt_id: int) -> str:
+    return f"prompts:detail:{prompt_id}"
+
+
+# ---------------------------------------------------------------------------
 # Service
 # ---------------------------------------------------------------------------
 
@@ -48,7 +89,7 @@ class PromptService:
         self._audit_repo = audit_repo
 
     # ------------------------------------------------------------------
-    # Public reads
+    # Public reads  (cached)
     # ------------------------------------------------------------------
 
     async def list_public(
@@ -59,7 +100,18 @@ class PromptService:
         tag_ids: list[int] | None = None,
         q: str | None = None,
     ) -> PaginatedResponse[PromptListItem]:
-        items, total = await self._prompt_repo.list_public(
+        key = _list_cache_key(page, page_size, output_types, tag_ids, q)
+
+        # ── Cache hit ────────────────────────────────────────────────
+        cached = await cache_get(key)
+        if cached is not None:
+            try:
+                return PaginatedResponse[PromptListItem].model_validate(cached)
+            except Exception as exc:
+                logger.warning("cache deserialise failed key=%s: %s", key, exc)
+
+        # ── DB fetch ─────────────────────────────────────────────────
+        items, total, facets = await self._prompt_repo.list_public(
             page=page,
             page_size=page_size,
             output_types=output_types,
@@ -67,22 +119,39 @@ class PromptService:
             q=q,
         )
         total_pages = max(1, (total + page_size - 1) // page_size) if total else 1
-        return PaginatedResponse(
+        result = PaginatedResponse(
             items=[PromptListItem.model_validate(p) for p in items],
             total=total,
             page=page,
             page_size=page_size,
             total_pages=total_pages,
+            facets=facets or None,
         )
 
+        # ── Cache store (best-effort) ─────────────────────────────────
+        await cache_set(key, result.model_dump(mode="json"), ttl=_LIST_TTL)
+        return result
+
     async def get_public(self, prompt_id: int) -> PromptResponse:
+        key = _detail_cache_key(prompt_id)
+
+        cached = await cache_get(key)
+        if cached is not None:
+            try:
+                return PromptResponse.model_validate(cached)
+            except Exception as exc:
+                logger.warning("cache deserialise failed key=%s: %s", key, exc)
+
         prompt = await self._prompt_repo.get_published_by_id(prompt_id)
         if prompt is None:
             raise PromptNotFoundError(f"Prompt {prompt_id} not found or not published.")
-        return PromptResponse.model_validate(prompt)
+        result = PromptResponse.model_validate(prompt)
+
+        await cache_set(key, result.model_dump(mode="json"), ttl=_DETAIL_TTL)
+        return result
 
     # ------------------------------------------------------------------
-    # Admin reads (all statuses)
+    # Admin reads (all statuses — not cached)
     # ------------------------------------------------------------------
 
     async def list_admin(
@@ -93,7 +162,7 @@ class PromptService:
         output_types: "list[OutputType] | None" = None,
         q: str | None = None,
     ) -> "PaginatedResponse[PromptListItem]":
-        items, total = await self._prompt_repo.list_all(
+        items, total, _ = await self._prompt_repo.list_all(
             page=page,
             page_size=page_size,
             status=status,
@@ -117,7 +186,7 @@ class PromptService:
         return PromptResponse.model_validate(prompt)
 
     # ------------------------------------------------------------------
-    # Admin writes
+    # Admin writes  (all invalidate cache)
     # ------------------------------------------------------------------
 
     async def create(
@@ -137,6 +206,7 @@ class PromptService:
             prompt=prompt,
             ip=ip,
         )
+        await cache_invalidate("prompts:*")
         return PromptResponse.model_validate(prompt)
 
     async def update(
@@ -158,6 +228,7 @@ class PromptService:
             prompt=prompt,
             ip=ip,
         )
+        await cache_invalidate("prompts:*")
         return PromptResponse.model_validate(prompt)
 
     async def delete(
@@ -178,6 +249,7 @@ class PromptService:
             ip=ip,
         )
         await self._prompt_repo.delete(prompt)
+        await cache_invalidate("prompts:*")
 
         # Best-effort R2 cleanup — never fail the request on storage errors
         if r2_keys:
@@ -199,6 +271,7 @@ class PromptService:
             else AuditAction.UNPUBLISH
         )
         await self._audit(action=action, user_id=user_id, prompt=prompt, ip=ip)
+        await cache_invalidate("prompts:*")
         return PromptResponse.model_validate(prompt)
 
     # ------------------------------------------------------------------

@@ -33,3 +33,5 @@ class PaginatedResponse(BaseModel, Generic[DataT]):
     page: int
     page_size: int
     total_pages: int
+    # T-29: output_type facet counts — only populated on list/search endpoints
+    facets: dict[str, int] | None = None

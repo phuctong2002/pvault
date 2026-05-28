@@ -10,6 +10,7 @@ import enum
 from datetime import datetime
 
 from sqlalchemy import (
+    Column,
     DateTime,
     Enum,
     Float,
@@ -21,6 +22,7 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
+from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from api.core.database import Base
@@ -99,11 +101,12 @@ class Prompt(Base):
     # temperature: 0.0 – 2.0 (FR-04)
     temperature: Mapped[float | None] = mapped_column(Float, nullable=True)
 
-    # ── Full-text search vector (populated in T-28 via DB trigger) ───────────
-    # Declared as a plain column here so Alembic tracks it; the tsvector type
-    # and GIN index are added in the T-28 migration.
-    # search_vector is intentionally omitted from this migration to keep T-03
-    # focused; it will be added as an ALTER TABLE in T-28.
+    # ── Full-text search vector (T-28) ──────────────────────────────────────
+    # Populated automatically by a DB trigger (see migration 0002).
+    # The ORM never writes this column — it is maintained entirely by Postgres.
+    search_vector: Mapped[None] = mapped_column(
+        TSVECTOR, nullable=True, default=None, deferred=True
+    )
 
     # ── Timestamps ───────────────────────────────────────────────────────────
     created_at: Mapped[datetime] = mapped_column(

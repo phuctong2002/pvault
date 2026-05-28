@@ -14,7 +14,10 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
+import Script from 'next/script'
 import { Calendar, ChevronRight } from 'lucide-react'
+
+const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://promptvault.io'
 
 import { MediaGallery } from '@/components/prompt/detail/MediaGallery'
 import { CopyButton } from '@/components/prompt/CopyButton'
@@ -36,15 +39,12 @@ interface PromptDetailPageProps {
 // SEO
 // ---------------------------------------------------------------------------
 
-export async function generateMetadata({
-  params,
-}: PromptDetailPageProps): Promise<Metadata> {
+export async function generateMetadata({ params }: PromptDetailPageProps): Promise<Metadata> {
   const id = Number(params.id)
   if (!Number.isFinite(id) || id <= 0) return {}
 
   const prompt = await getPromptById(id)
-  if (!prompt)
-    return { title: 'Không tìm thấy — PromptVault' }
+  if (!prompt) return { title: 'Không tìm thấy — PromptVault' }
 
   const title = `${prompt.title} — PromptVault`
   const description = prompt.content_excerpt
@@ -56,10 +56,20 @@ export async function generateMetadata({
       title,
       description,
       type: 'article',
-      ...(prompt.thumbnail_url && { images: [{ url: prompt.thumbnail_url }] }),
+      url: `${BASE_URL}/prompts/${prompt.id}`,
+      siteName: 'PromptVault',
+      ...(prompt.thumbnail_url && {
+        images: [{ url: prompt.thumbnail_url, width: 1200, height: 630, alt: prompt.title }],
+      }),
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      ...(prompt.thumbnail_url && { images: [prompt.thumbnail_url] }),
     },
     alternates: {
-      canonical: `/prompts/${prompt.id}`,
+      canonical: `${BASE_URL}/prompts/${prompt.id}`,
     },
   }
 }
@@ -68,9 +78,7 @@ export async function generateMetadata({
 // Page
 // ---------------------------------------------------------------------------
 
-export default async function PromptDetailPage({
-  params,
-}: PromptDetailPageProps) {
+export default async function PromptDetailPage({ params }: PromptDetailPageProps) {
   const id = Number(params.id)
   if (!Number.isFinite(id) || id <= 0) notFound()
 
@@ -83,9 +91,7 @@ export default async function PromptDetailPage({
     output_types: [prompt.output_type],
     page_size: 5,
   })
-  const related = relatedData.items
-    .filter((p) => p.id !== prompt.id)
-    .slice(0, 4)
+  const related = relatedData.items.filter((p) => p.id !== prompt.id).slice(0, 4)
 
   // Derived rendering flags
   const { label: typeLabel } = OUTPUT_TYPE_META[prompt.output_type]
@@ -93,7 +99,7 @@ export default async function PromptDetailPage({
   const isVideo = prompt.output_type === 'video'
 
   const mediaImages = prompt.media_files.filter(
-    (f) => f.file_type !== 'video' && f.file_type !== 'thumbnail',
+    (f) => f.file_type !== 'video' && f.file_type !== 'thumbnail'
   )
   const videoFile = prompt.media_files.find((f) => f.file_type === 'video')
 
@@ -123,9 +129,7 @@ export default async function PromptDetailPage({
           {typeLabel}
         </Link>
         <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden />
-        <span className="max-w-xs truncate font-medium text-foreground">
-          {prompt.title}
-        </span>
+        <span className="max-w-xs truncate font-medium text-foreground">{prompt.title}</span>
       </nav>
 
       {/* ── Header ────────────────────────────────────────────────── */}
@@ -211,33 +215,17 @@ export default async function PromptDetailPage({
       {/* ── Metadata table ────────────────────────────────────────── */}
       {hasMeta && (
         <section className="mb-10">
-          <h2 className="mb-4 text-base font-semibold text-foreground">
-            Thông số kỹ thuật
-          </h2>
+          <h2 className="mb-4 text-base font-semibold text-foreground">Thông số kỹ thuật</h2>
           <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {prompt.model_suggestion && (
-              <MetaItem label="Model" value={prompt.model_suggestion} />
-            )}
+            {prompt.model_suggestion && <MetaItem label="Model" value={prompt.model_suggestion} />}
             {prompt.temperature !== null && (
-              <MetaItem
-                label="Temperature"
-                value={String(prompt.temperature)}
-              />
+              <MetaItem label="Temperature" value={String(prompt.temperature)} />
             )}
-            {prompt.resolution && (
-              <MetaItem label="Resolution" value={prompt.resolution} />
-            )}
-            {prompt.dimensions && (
-              <MetaItem label="Dimensions" value={prompt.dimensions} />
-            )}
-            {prompt.use_case && (
-              <MetaItem label="Use case" value={prompt.use_case} />
-            )}
+            {prompt.resolution && <MetaItem label="Resolution" value={prompt.resolution} />}
+            {prompt.dimensions && <MetaItem label="Dimensions" value={prompt.dimensions} />}
+            {prompt.use_case && <MetaItem label="Use case" value={prompt.use_case} />}
             {prompt.style_reference && (
-              <MetaItem
-                label="Style reference"
-                value={prompt.style_reference}
-              />
+              <MetaItem label="Style reference" value={prompt.style_reference} />
             )}
           </dl>
         </section>
@@ -247,9 +235,7 @@ export default async function PromptDetailPage({
       {related.length > 0 && (
         <section>
           <div className="mb-5 flex items-center justify-between">
-            <h2 className="text-xl font-bold text-foreground">
-              Prompt liên quan
-            </h2>
+            <h2 className="text-xl font-bold text-foreground">Prompt liên quan</h2>
             <Link
               href={`/prompts?output_types=${prompt.output_type}`}
               className="text-sm text-primary transition-colors hover:underline"
@@ -264,6 +250,32 @@ export default async function PromptDetailPage({
           </div>
         </section>
       )}
+
+      {/* ── JSON-LD structured data (T-30) ────────────────────────── */}
+      <Script
+        id={`jsonld-prompt-${prompt.id}`}
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            '@context': 'https://schema.org',
+            '@type': 'Article',
+            headline: prompt.title,
+            description: prompt.content_excerpt,
+            url: `${BASE_URL}/prompts/${prompt.id}`,
+            datePublished: prompt.created_at,
+            dateModified: prompt.updated_at ?? prompt.created_at,
+            publisher: {
+              '@type': 'Organization',
+              name: 'PromptVault',
+              url: BASE_URL,
+            },
+            ...(prompt.thumbnail_url && {
+              image: { '@type': 'ImageObject', url: prompt.thumbnail_url },
+            }),
+            keywords: prompt.tags.map((t) => t.name).join(', '),
+          }),
+        }}
+      />
     </div>
   )
 }
@@ -278,9 +290,7 @@ function MetaItem({ label, value }: { label: string; value: string }) {
       <dt className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
         {label}
       </dt>
-      <dd className="break-words text-sm font-medium text-foreground">
-        {value}
-      </dd>
+      <dd className="break-words text-sm font-medium text-foreground">{value}</dd>
     </div>
   )
 }

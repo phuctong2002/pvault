@@ -1,14 +1,26 @@
 """
 PromptRepository — all DB queries for the prompts / prompt_tags tables (T-10).
+
+T-28: list_public() upgraded to use tsvector FTS when a query is supplied.
+T-29: list_public() and list_all() return facet counts (output_type distribution).
 """
 from __future__ import annotations
 
-from sqlalchemy import delete, func, or_, select
+import logging
+
+from sqlalchemy import delete, func, label, or_, select
+from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.models.prompt import OutputType, Prompt, PromptStatus, PromptTag
 from api.models.tag import Tag
 from api.schemas.prompt import PromptCreate, PromptUpdate
+
+logger = logging.getLogger(__name__)
+
+# Sentinel — returned as the third element of the tuple when facets are
+# unavailable (admin list without search).
+_NO_FACETS: dict[str, int] = {}
 
 
 class PromptRepository:
@@ -26,22 +38,22 @@ class PromptRepository:
         output_types: list[OutputType] | None = None,
         tag_ids: list[int] | None = None,
         q: str | None = None,
-    ) -> tuple[list[Prompt], int]:
+    ) -> tuple[list[Prompt], int, dict[str, int]]:
         """
-        Return (items, total) for published prompts.
+        Return (items, total, facets) for published prompts.
 
         Filters:
           output_types — OR between types
           tag_ids      — prompts that have AT LEAST ONE of these tags
-          q            — ILIKE on title + content (T-28 will upgrade to tsvector)
+          q            — tsvector FTS via websearch_to_tsquery (T-28)
+                         falls back to ILIKE when search_vector is absent
+        Facets (T-29):
+          dict mapping output_type → count, scoped to the *same filters
+          (except output_types filter, so users can see counts for other types)
         """
-        filters = [Prompt.status == PromptStatus.PUBLISHED]
-
-        if output_types:
-            filters.append(Prompt.output_type.in_(output_types))
+        base_filters = [Prompt.status == PromptStatus.PUBLISHED]
 
         if tag_ids:
-            # EXISTS subquery avoids duplicate rows when prompt has multiple matching tags
             tag_exists = (
                 select(PromptTag.prompt_id)
                 .where(
@@ -49,33 +61,75 @@ class PromptRepository:
                     PromptTag.tag_id.in_(tag_ids),
                 )
             ).exists()
-            filters.append(tag_exists)
+            base_filters.append(tag_exists)
 
-        if q:
-            term = f"%{q}%"
-            filters.append(
-                or_(
+        # ── Full-text search filter (T-28) ───────────────────────────
+        search_filter = None
+        tsquery = None
+        if q and q.strip():
+            try:
+                tsquery = func.websearch_to_tsquery(
+                    "simple", func.unaccent(q.strip())
+                )
+                search_filter = Prompt.search_vector.op("@@")(tsquery)
+            except Exception:  # pragma: no cover
+                logger.warning("FTS query failed, falling back to ILIKE for q=%r", q)
+                term = f"%{q}%"
+                search_filter = or_(
                     Prompt.title.ilike(term),
                     Prompt.content.ilike(term),
                 )
-            )
 
-        # Total count (no pagination, no ordering)
-        count_stmt = select(func.count()).select_from(Prompt).where(*filters)
+        # ── Item filters (includes output_types + search) ─────────────
+        item_filters = list(base_filters)
+        if output_types:
+            item_filters.append(Prompt.output_type.in_(output_types))
+        if search_filter is not None:
+            item_filters.append(search_filter)
+
+        # ── Total count ───────────────────────────────────────────────
+        count_stmt = select(func.count()).select_from(Prompt).where(*item_filters)
         total: int = (await self._db.execute(count_stmt)).scalar_one()
 
-        # Paginated items — relationships are loaded via lazy="selectin" on the model
+        # ── Ordered items ─────────────────────────────────────────────
+        if tsquery is not None:
+            order_cols = [
+                func.ts_rank(Prompt.search_vector, tsquery).desc(),
+                Prompt.created_at.desc(),
+            ]
+        else:
+            order_cols = [Prompt.created_at.desc()]
+
         stmt = (
             select(Prompt)
-            .where(*filters)
-            .order_by(Prompt.created_at.desc())
+            .where(*item_filters)
+            .order_by(*order_cols)
             .offset((page - 1) * page_size)
             .limit(page_size)
         )
         result = await self._db.execute(stmt)
         items = list(result.scalars().unique().all())
 
-        return items, total
+        # ── Facets (T-29): counts scoped to base + search, not output_types ──
+        facet_filters = list(base_filters)
+        if search_filter is not None:
+            facet_filters.append(search_filter)
+
+        facet_stmt = (
+            select(
+                Prompt.output_type,
+                label("cnt", func.count()),
+            )
+            .where(*facet_filters)
+            .group_by(Prompt.output_type)
+        )
+        facet_rows = (await self._db.execute(facet_stmt)).all()
+        facets: dict[str, int] = {
+            row.output_type.value if hasattr(row.output_type, "value") else row.output_type: row.cnt
+            for row in facet_rows
+        }
+
+        return items, total, facets
 
     async def get_published_by_id(self, prompt_id: int) -> Prompt | None:
         """Return a single PUBLISHED prompt or None."""
@@ -96,9 +150,9 @@ class PromptRepository:
         status: PromptStatus | None = None,
         output_types: list[OutputType] | None = None,
         q: str | None = None,
-    ) -> tuple[list[Prompt], int]:
+    ) -> tuple[list[Prompt], int, dict[str, int]]:
         """
-        Return (items, total) for ALL prompts regardless of status.
+        Return (items, total, facets) for ALL prompts regardless of status.
         Used by admin list views (T-19).
         """
         filters = []
@@ -109,7 +163,7 @@ class PromptRepository:
         if output_types:
             filters.append(Prompt.output_type.in_(output_types))
 
-        if q:
+        if q and q.strip():
             term = f"%{q}%"
             filters.append(
                 or_(
@@ -131,7 +185,7 @@ class PromptRepository:
 
         result = await self._db.execute(stmt)
         items = list(result.scalars().unique().all())
-        return items, total
+        return items, total, _NO_FACETS
 
     async def get_by_id(self, prompt_id: int) -> Prompt | None:
         """Return any prompt by ID (regardless of status) or None."""
@@ -147,7 +201,6 @@ class PromptRepository:
         Insert a new prompt and attach tags.
         Raises ``ValueError`` if any tag_id does not exist.
         """
-        # Validate tag_ids exist
         if payload.tag_ids:
             await self._assert_tags_exist(payload.tag_ids)
 
@@ -180,7 +233,6 @@ class PromptRepository:
         ``None`` values are skipped (field unchanged).
         If ``payload.tag_ids`` is not None, tags are fully replaced.
         """
-        # Updatable scalar fields
         updatable = (
             "title", "content", "output_type", "model_suggestion", "use_case",
             "negative_prompt", "resolution", "temperature", "style_reference",
@@ -191,11 +243,9 @@ class PromptRepository:
             if value is not None:
                 setattr(prompt, field, value)
 
-        # Tag replacement — only when caller explicitly passes tag_ids
         if payload.tag_ids is not None:
             if payload.tag_ids:
                 await self._assert_tags_exist(payload.tag_ids)
-            # Delete all existing tag associations then re-create
             await self._db.execute(
                 delete(PromptTag).where(PromptTag.prompt_id == prompt.id)
             )

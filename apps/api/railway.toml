@@ -1,0 +1,13 @@
+# Railway deployment configuration for PromptVault API (T-34)
+# Docs: https://docs.railway.app/reference/railway-toml
+
+[build]
+builder = "nixpacks"
+
+[deploy]
+# Run alembic migrations then start the server
+startCommand = "alembic upgrade head && uvicorn main:app --host 0.0.0.0 --port $PORT --workers 2"
+healthcheckPath = "/health"
+healthcheckTimeout = 30
+restartPolicyType = "on-failure"
+restartPolicyMaxRetries = 3
