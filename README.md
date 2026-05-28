@@ -125,7 +125,7 @@ Swagger UI available at `http://localhost:8000/docs` when the API is running.
 | Sprint 1 — Setup & Foundation | ✅ Done | Local dev stack, DB schema, auth, rate limiting, prompt & tag API |
 | Sprint 2 — Core API + Public UI | ✅ Done | Search, browse, copy prompts |
 | Sprint 3 — Admin Dashboard | ✅ Done | CRUD prompts, upload media, tag manager, audit log |
-| Sprint 4 — Search, Polish & Deploy | ⏳ Pending | Production live |
+| Sprint 4 — Search, Polish & Deploy | ✅ Done | FTS, Redis cache, SEO, security headers, E2E tests, deploy config |
 
 ## Task Completion
 
@@ -169,3 +169,16 @@ Swagger UI available at `http://localhost:8000/docs` when the API is running.
 | T-24 | Preview modal — public-facing preview + one-click publish | ✅ Done |
 | T-25 | Audit log viewer — action filter, colour badges, pagination | ✅ Done |
 | T-26 | Error boundary + loading skeleton for admin routes | ✅ Done |
+
+### Sprint 4 — Search, Polish & Deploy
+
+| Task | Description | Status |
+|---|---|---|
+| T-27 | Redis cache — list (TTL 5min) + detail (TTL 5min), auto-invalidate on writes | ✅ Done |
+| T-28 | PostgreSQL tsvector FTS — unaccent, GIN index, trigger, backfill, ts_rank | ✅ Done |
+| T-29 | Facets in search response — output_type counts alongside paginated results | ✅ Done |
+| T-30 | SEO — dynamic sitemap.xml, robots.txt, JSON-LD Article, OG + Twitter cards | ✅ Done |
+| T-31 | Security headers — CSP, HSTS, X-Frame-Options (Next.js + FastAPI middleware) | ✅ Done |
+| T-32 | Bundle analyzer — `@next/bundle-analyzer`, `npm run analyze` script | ✅ Done |
+| T-33 | Playwright E2E — 3 test suites: public flow, admin flow, auth flow | ✅ Done |
+| T-34 | Deploy config — `railway.toml` (auto-migrate + health check), `vercel.json` | ✅ Done |
