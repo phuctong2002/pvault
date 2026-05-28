@@ -66,18 +66,21 @@ apps/api/
 | POST | `/api/auth/login` | — | ✅ Live | T-04 |
 | POST | `/api/auth/refresh` | cookie | ✅ Live | T-04 |
 | POST | `/api/auth/logout` | JWT | ✅ Live | T-04 |
-| GET | `/api/prompts` | — | 🔜 T-10 | T-10 |
-| GET | `/api/prompts/{id}` | — | 🔜 T-10 | T-10 |
-| POST | `/api/admin/prompts` | JWT | 🔜 T-10 | T-10 |
-| PUT | `/api/admin/prompts/{id}` | JWT | 🔜 T-10 | T-10 |
-| DELETE | `/api/admin/prompts/{id}` | JWT | 🔜 T-10 | T-10 |
-| PATCH | `/api/admin/prompts/{id}/status` | JWT | 🔜 T-10 | T-10 |
-| GET | `/api/tags` | — | 🔜 T-11 | T-11 |
-| POST | `/api/admin/tags` | JWT | 🔜 T-11 | T-11 |
-| PUT | `/api/admin/tags/{id}` | JWT | 🔜 T-11 | T-11 |
-| DELETE | `/api/admin/tags/{id}` | JWT | 🔜 T-11 | T-11 |
-| POST | `/api/admin/upload` | JWT | 🔜 T-11 | T-11 |
-| GET | `/api/admin/media/{id}/url` | JWT | 🔜 T-11 | T-11 |
+| GET | `/api/prompts` | — | ✅ Live | T-10 |
+| GET | `/api/prompts/{id}` | — | ✅ Live | T-10 |
+| POST | `/api/admin/prompts` | JWT | ✅ Live | T-10 |
+| PUT | `/api/admin/prompts/{id}` | JWT | ✅ Live | T-10 |
+| DELETE | `/api/admin/prompts/{id}` | JWT | ✅ Live | T-10 |
+| PATCH | `/api/admin/prompts/{id}/status` | JWT | ✅ Live | T-10 |
+| GET | `/api/admin/prompts` | JWT | ✅ Live | T-19 |
+| GET | `/api/admin/prompts/{id}` | JWT | ✅ Live | T-19 |
+| GET | `/api/tags` | — | ✅ Live | T-11 |
+| POST | `/api/admin/tags` | JWT | ✅ Live | T-11 |
+| PUT | `/api/admin/tags/{id}` | JWT | ✅ Live | T-11 |
+| DELETE | `/api/admin/tags/{id}` | JWT | ✅ Live | T-11 |
+| POST | `/api/admin/upload` | JWT | ✅ Live | T-11 |
+| DELETE | `/api/admin/media/{id}` | JWT | ✅ Live | T-22 |
+| GET | `/api/admin/audit-logs` | JWT | ✅ Live | T-25 |
 
 ---
 

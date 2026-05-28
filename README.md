@@ -123,8 +123,8 @@ Swagger UI available at `http://localhost:8000/docs` when the API is running.
 | Sprint | Status | Deliverable |
 |---|---|---|
 | Sprint 1 — Setup & Foundation | ✅ Done | Local dev stack, DB schema, auth, rate limiting, prompt & tag API |
-| Sprint 2 — Core API + Public UI | 🔄 In Progress | Search, browse, copy prompts |
-| Sprint 3 — Admin Dashboard | ⏳ Pending | CRUD prompts, upload media |
+| Sprint 2 — Core API + Public UI | ✅ Done | Search, browse, copy prompts |
+| Sprint 3 — Admin Dashboard | ✅ Done | CRUD prompts, upload media, tag manager, audit log |
 | Sprint 4 — Search, Polish & Deploy | ⏳ Pending | Production live |
 
 ## Task Completion
@@ -150,8 +150,22 @@ Swagger UI available at `http://localhost:8000/docs` when the API is running.
 | T-10 | CRUD API: Prompts (6 endpoints, audit log, R2 cleanup) | ✅ Done |
 | T-11 | CRUD API: Tags + Media Upload (MIME detect, resize, ffmpeg thumb) | ✅ Done |
 | T-12 | Layout + Component library (Header, Footer, PromptCard, badges, Skeleton) | ✅ Done |
-| T-13 | Prompt list page — SSR + pagination + SEO | ⏳ Pending |
-| T-14 | Filter by tag + output type (URL params, debounce) | ⏳ Pending |
-| T-15 | Search — ILIKE, debounce, combined with filters | ⏳ Pending |
-| T-16 | Prompt detail page — dynamic by output type, lightbox, related | ⏳ Pending |
-| T-17 | Homepage Hero + featured prompts | ⏳ Pending |
+| T-13 | Prompt list page — SSR + pagination + SEO | ✅ Done |
+| T-14 | Filter by tag + output type (URL params, debounce 300ms) | ✅ Done |
+| T-15 | Search — ILIKE, debounce, combined with filters | ✅ Done |
+| T-16 | Prompt detail page — dynamic by output type, lightbox, related | ✅ Done |
+| T-17 | Homepage Hero + featured prompts + output-type quick links | ✅ Done |
+
+### Sprint 3 — Admin Dashboard
+
+| Task | Description | Status |
+|---|---|---|
+| T-18 | Admin layout — collapsible sidebar, top bar, logout | ✅ Done |
+| T-19 | Admin prompt list — table, optimistic status toggle, delete confirm | ✅ Done |
+| T-20 | PromptForm (static fields) — React Hook Form + Zod validation | ✅ Done |
+| T-21 | PromptForm dynamic fields per output_type (negative prompt, temperature…) | ✅ Done |
+| T-22 | MediaUpload — drag-and-drop, XHR progress bar, preview, delete | ✅ Done |
+| T-23 | Tag manager UI — create / inline-edit / delete with confirm | ✅ Done |
+| T-24 | Preview modal — public-facing preview + one-click publish | ✅ Done |
+| T-25 | Audit log viewer — action filter, colour badges, pagination | ✅ Done |
+| T-26 | Error boundary + loading skeleton for admin routes | ✅ Done |

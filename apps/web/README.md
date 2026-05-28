@@ -16,17 +16,42 @@ Frontend application built with Next.js 14 App Router, TypeScript strict, Tailwi
 
 ```
 src/
-├── app/                    # Next.js App Router
-│   ├── layout.tsx          # Root layout (font, metadata, Toaster)
-│   ├── globals.css         # Tailwind base + CSS variables
-│   ├── page.tsx            # Home page (Sprint 2: T-13, T-17)
-│   └── (admin)/            # Admin routes — T-18 (Sprint 3)
-├── components/             # Reusable UI components — T-12
-│   ├── ui/                 # shadcn/ui primitives
-│   └── prompts/            # Domain components (PromptCard, etc.)
+├── app/
+│   ├── layout.tsx                    # Root layout (font, metadata, Toaster)
+│   ├── globals.css                   # Tailwind base + CSS variables
+│   ├── (public)/                     # Public routes — Header + Footer layout
+│   │   ├── page.tsx                  # Homepage — hero, featured prompts (T-17)
+│   │   ├── prompts/
+│   │   │   ├── page.tsx              # Prompt list — SSR, filter, pagination (T-13/T-14)
+│   │   │   └── [id]/page.tsx         # Prompt detail — lightbox, related (T-16)
+│   └── admin/
+│       ├── login/page.tsx            # Admin login (T-07)
+│       └── (auth)/                   # Authenticated admin routes — sidebar layout
+│           ├── layout.tsx            # Collapsible sidebar + top bar (T-18)
+│           ├── loading.tsx           # Loading skeleton (T-26)
+│           ├── error.tsx             # Error boundary (T-26)
+│           ├── dashboard/page.tsx    # Quick-link cards (T-18)
+│           ├── prompts/              # Prompt list + create + edit (T-19/T-20/T-21)
+│           ├── tags/page.tsx         # Tag manager (T-23)
+│           └── audit-logs/page.tsx   # Audit log viewer (T-25)
+├── components/
+│   ├── ui/                           # shadcn/ui primitives
+│   ├── layout/                       # Header, Footer, SearchInput (T-12/T-15)
+│   ├── filters/                      # FilterBar (T-14)
+│   ├── prompt/                       # PromptCard, TagBadge, OutputTypeBadge, MediaGallery
+│   └── admin/
+│       ├── AdminSidebar.tsx          # Collapsible nav (T-18)
+│       ├── media/MediaUpload.tsx     # XHR drag-and-drop upload (T-22)
+│       ├── prompts/                  # PromptTableClient, PromptForm, PromptPreviewModal
+│       └── tags/TagManagerClient.tsx # Inline-edit tag manager (T-23)
 └── lib/
-    ├── utils.ts            # cn() helper (clsx + tailwind-merge)
-    └── constants.ts        # OutputType, API_BASE_URL, etc.
+    ├── api/
+    │   ├── admin.ts                  # Admin API client (JWT, all CRUD)
+    │   ├── prompts.ts                # Public prompts API
+    │   └── tags.ts                   # Public tags API
+    ├── auth-cookies.ts               # getAccessToken() browser helper
+    ├── utils.ts                      # cn() helper (clsx + tailwind-merge)
+    └── constants.ts                  # OutputType, API_BASE_URL, etc.
 ```
 
 ## Development
