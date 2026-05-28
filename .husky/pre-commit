@@ -3,5 +3,6 @@
 # Runs lint-staged (ESLint + Prettier) on staged files
 # then TypeScript type-check on the web app
 
-cd apps/web && npx lint-staged
-cd apps/web && npm run type-check
+ROOT_DIR=$(git rev-parse --show-toplevel)
+cd "$ROOT_DIR/apps/web" && npx lint-staged
+cd "$ROOT_DIR/apps/web" && npm run type-check
