@@ -82,6 +82,41 @@ class PromptService:
         return PromptResponse.model_validate(prompt)
 
     # ------------------------------------------------------------------
+    # Admin reads (all statuses)
+    # ------------------------------------------------------------------
+
+    async def list_admin(
+        self,
+        page: int,
+        page_size: int,
+        status: "PromptStatus | None" = None,
+        output_types: "list[OutputType] | None" = None,
+        q: str | None = None,
+    ) -> "PaginatedResponse[PromptListItem]":
+        items, total = await self._prompt_repo.list_all(
+            page=page,
+            page_size=page_size,
+            status=status,
+            output_types=output_types,
+            q=q,
+        )
+        total_pages = max(1, (total + page_size - 1) // page_size) if total else 1
+        return PaginatedResponse(
+            items=[PromptListItem.model_validate(p) for p in items],
+            total=total,
+            page=page,
+            page_size=page_size,
+            total_pages=total_pages,
+        )
+
+    async def get_admin(self, prompt_id: int) -> PromptResponse:
+        """Return any prompt by ID regardless of status (admin only)."""
+        prompt = await self._prompt_repo.get_by_id(prompt_id)
+        if prompt is None:
+            raise PromptNotFoundError(f"Prompt {prompt_id} not found.")
+        return PromptResponse.model_validate(prompt)
+
+    # ------------------------------------------------------------------
     # Admin writes
     # ------------------------------------------------------------------
 

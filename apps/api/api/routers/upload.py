@@ -4,7 +4,6 @@ Media upload endpoints (T-11).
 POST /api/admin/upload             — upload image or video linked to a prompt
 GET  /api/admin/media/{id}/url     — refresh pre-signed URL for a media file
 """
-from __future__ import annotations
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession

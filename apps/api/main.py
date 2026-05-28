@@ -11,7 +11,7 @@ from slowapi.middleware import SlowAPIASGIMiddleware
 from api.core.config import settings
 from api.core.rate_limit import limiter, rate_limit_exceeded_handler
 from api.core.redis import close_redis
-from api.routers import admin_prompts, auth, health, prompts, tags, upload
+from api.routers import admin_audit, admin_prompts, auth, health, prompts, tags, upload
 
 
 @asynccontextmanager
@@ -66,5 +66,6 @@ app.include_router(health.router, tags=["System"])
 app.include_router(auth.router)
 app.include_router(prompts.router)
 app.include_router(admin_prompts.router)
+app.include_router(admin_audit.router)
 app.include_router(tags.router)
 app.include_router(upload.router)

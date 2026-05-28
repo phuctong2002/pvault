@@ -6,7 +6,6 @@ POST   /api/admin/tags          — create tag (unique name, case-insensitive)
 PUT    /api/admin/tags/{id}     — update tag (unique name check)
 DELETE /api/admin/tags/{id}     — delete tag (FK cascade removes associations)
 """
-from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession

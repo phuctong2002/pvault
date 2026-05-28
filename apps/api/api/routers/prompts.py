@@ -4,7 +4,6 @@ Public prompt endpoints (T-10).
 GET /api/prompts          — paginated list of published prompts
 GET /api/prompts/{id}     — detail of a single published prompt
 """
-from __future__ import annotations
 
 from typing import Optional
 

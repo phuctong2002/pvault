@@ -5,7 +5,7 @@ POST /api/auth/login   — issue access token + set refresh cookie
 POST /api/auth/refresh — rotate refresh token, issue new access token
 POST /api/auth/logout  — blacklist access token, revoke refresh token
 """
-from __future__ import annotations
+from typing import Optional
 
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession

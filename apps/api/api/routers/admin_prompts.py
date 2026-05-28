@@ -8,18 +8,22 @@ PUT    /api/admin/prompts/{id}       — update (partial)
 DELETE /api/admin/prompts/{id}       — delete (+ R2 media cleanup)
 PATCH  /api/admin/prompts/{id}/status — toggle publish / unpublish
 """
-from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from typing import Optional
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from slowapi.util import get_remote_address
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.core.database import get_db
 from api.core.dependencies import require_admin
+from api.models.prompt import OutputType, PromptStatus
 from api.repositories.audit_repository import AuditRepository
 from api.repositories.prompt_repository import PromptRepository
+from api.schemas.common import PaginatedResponse
 from api.schemas.prompt import (
     PromptCreate,
+    PromptListItem,
     PromptResponse,
     PromptStatusUpdate,
     PromptUpdate,
@@ -38,6 +42,65 @@ def _get_service(db: AsyncSession = Depends(get_db)) -> PromptService:
         prompt_repo=PromptRepository(db),
         audit_repo=AuditRepository(db),
     )
+
+
+# ---------------------------------------------------------------------------
+# GET /api/admin/prompts
+# ---------------------------------------------------------------------------
+
+@router.get(
+    "",
+    response_model=PaginatedResponse[PromptListItem],
+    summary="List all prompts (admin)",
+    description=(
+        "Returns a paginated list of **all** prompts regardless of status.\n\n"
+        "**Filters:** `status`, `output_types`, `q` (ILIKE).\n\n"
+        "Requires Admin JWT."
+    ),
+)
+async def list_prompts_admin(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    prompt_status: Optional[PromptStatus] = Query(None, alias="status"),
+    output_types: Optional[list[OutputType]] = Query(None),
+    q: Optional[str] = Query(None),
+    _admin: dict = Depends(require_admin),
+    service: PromptService = Depends(_get_service),
+) -> PaginatedResponse[PromptListItem]:
+    return await service.list_admin(
+        page=page,
+        page_size=page_size,
+        status=prompt_status,
+        output_types=output_types,
+        q=q,
+    )
+
+
+# ---------------------------------------------------------------------------
+# GET /api/admin/prompts/{prompt_id}
+# ---------------------------------------------------------------------------
+
+@router.get(
+    "/{prompt_id}",
+    response_model=PromptResponse,
+    summary="Get prompt (admin)",
+    description=(
+        "Returns full detail of **any** prompt regardless of status.\n\n"
+        "Requires Admin JWT."
+    ),
+)
+async def get_prompt_admin(
+    prompt_id: int,
+    _admin: dict = Depends(require_admin),
+    service: PromptService = Depends(_get_service),
+) -> PromptResponse:
+    try:
+        return await service.get_admin(prompt_id)
+    except PromptNotFoundError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": "PROMPT_NOT_FOUND", "message": "Prompt không tìm thấy."},
+        )
 
 
 # ---------------------------------------------------------------------------

@@ -4,7 +4,6 @@ Health check endpoint — GET /health
 Returns 200 with service status.
 Used by Docker Compose health checks, Railway deploy checks, and UptimeRobot (T-34).
 """
-from __future__ import annotations
 
 import time
 

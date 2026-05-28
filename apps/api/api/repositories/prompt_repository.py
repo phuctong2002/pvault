@@ -89,6 +89,50 @@ class PromptRepository:
     # Admin reads
     # ------------------------------------------------------------------
 
+    async def list_all(
+        self,
+        page: int,
+        page_size: int,
+        status: PromptStatus | None = None,
+        output_types: list[OutputType] | None = None,
+        q: str | None = None,
+    ) -> tuple[list[Prompt], int]:
+        """
+        Return (items, total) for ALL prompts regardless of status.
+        Used by admin list views (T-19).
+        """
+        filters = []
+
+        if status:
+            filters.append(Prompt.status == status)
+
+        if output_types:
+            filters.append(Prompt.output_type.in_(output_types))
+
+        if q:
+            term = f"%{q}%"
+            filters.append(
+                or_(
+                    Prompt.title.ilike(term),
+                    Prompt.content.ilike(term),
+                )
+            )
+
+        count_stmt = select(func.count()).select_from(Prompt)
+        if filters:
+            count_stmt = count_stmt.where(*filters)
+        total: int = (await self._db.execute(count_stmt)).scalar_one()
+
+        stmt = select(Prompt).order_by(Prompt.created_at.desc()).offset(
+            (page - 1) * page_size
+        ).limit(page_size)
+        if filters:
+            stmt = stmt.where(*filters)
+
+        result = await self._db.execute(stmt)
+        items = list(result.scalars().unique().all())
+        return items, total
+
     async def get_by_id(self, prompt_id: int) -> Prompt | None:
         """Return any prompt by ID (regardless of status) or None."""
         stmt = select(Prompt).where(Prompt.id == prompt_id)
