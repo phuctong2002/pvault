@@ -35,7 +35,9 @@ class MediaFile(Base):
         Integer, ForeignKey("prompts.id", ondelete="CASCADE"), nullable=False
     )
     file_type: Mapped[MediaFileType] = mapped_column(
-        Enum(MediaFileType, name="media_file_type", create_type=True), nullable=False
+        Enum(MediaFileType, name="media_file_type", create_type=True,
+             values_callable=lambda x: [e.value for e in x]),
+        nullable=False,
     )
     # R2 object key, e.g. "images/abc123.webp"
     # The actual URL is generated on-demand as a pre-signed URL (SR-09).

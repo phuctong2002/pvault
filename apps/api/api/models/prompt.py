@@ -80,15 +80,18 @@ class Prompt(Base):
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     content: Mapped[str] = mapped_column(Text, nullable=False)
     output_type: Mapped[OutputType] = mapped_column(
-        Enum(OutputType, name="output_type", create_type=True), nullable=False
+        Enum(OutputType, name="output_type", create_type=True,
+             values_callable=lambda x: [e.value for e in x]),
+        nullable=False,
     )
     model_suggestion: Mapped[str | None] = mapped_column(String(100), nullable=True)
     use_case: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[PromptStatus] = mapped_column(
-        Enum(PromptStatus, name="prompt_status", create_type=True),
+        Enum(PromptStatus, name="prompt_status", create_type=True,
+             values_callable=lambda x: [e.value for e in x]),
         nullable=False,
         default=PromptStatus.DRAFT,
-        server_default=PromptStatus.DRAFT.value,
+        server_default="draft",
     )
 
     # ── Image / Logo / Poster specific ──────────────────────────────────────
