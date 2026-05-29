@@ -76,12 +76,31 @@ class TagSummary(BaseModel):
     color: Optional[str] = None
 
 
+class MediaFileResponse(BaseModel):
+    """Media file metadata attached to a prompt."""
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    prompt_id: int
+    file_type: str
+    url: Optional[str] = None
+    thumbnail_url: Optional[str] = None
+    size_bytes: int = 0
+    original_filename: Optional[str] = None
+    mime_type: Optional[str] = None
+    created_at: datetime
+
+
 class PromptResponse(PromptBase):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
     status: PromptStatus
     tags: list[TagSummary] = []
+    # Computed properties from the ORM model (read via from_attributes)
+    content_excerpt: str = ""
+    thumbnail_url: Optional[str] = None
+    media_files: list[MediaFileResponse] = []
     created_at: datetime
     updated_at: datetime
 

@@ -98,10 +98,11 @@ export default async function PromptDetailPage({ params }: PromptDetailPageProps
   const isImageLike = ['image', 'logo', 'poster'].includes(prompt.output_type)
   const isVideo = prompt.output_type === 'video'
 
-  const mediaImages = prompt.media_files.filter(
+  const mediaFiles = prompt.media_files ?? []
+  const mediaImages = mediaFiles.filter(
     (f) => f.file_type !== 'video' && f.file_type !== 'thumbnail'
   )
-  const videoFile = prompt.media_files.find((f) => f.file_type === 'video')
+  const videoFile = mediaFiles.find((f) => f.file_type === 'video')
 
   const hasMeta =
     prompt.model_suggestion ||
