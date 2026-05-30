@@ -13,7 +13,7 @@
  *   • Network/server      → "Không thể kết nối đến máy chủ"
  */
 
-import { Suspense, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -31,10 +31,7 @@ import { cn } from '@/lib/utils'
 // ─── Validation schema ────────────────────────────────────────────────────────
 
 const loginSchema = z.object({
-  email: z
-    .string()
-    .min(1, 'Vui lòng nhập email')
-    .email('Email không hợp lệ'),
+  email: z.string().min(1, 'Vui lòng nhập email').email('Email không hợp lệ'),
   password: z.string().min(1, 'Vui lòng nhập mật khẩu'),
   remember_me: z.boolean(),
 })
@@ -47,6 +44,14 @@ function LoginForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const callbackUrl = searchParams.get('callbackUrl') ?? '/admin/dashboard'
+
+  // Prevent native form submission before React hydrates.
+  // The submit button stays disabled (renders as a spinner) until this
+  // useEffect fires, which only runs on the client after hydration.
+  const [hydrated, setHydrated] = useState(false)
+  useEffect(() => {
+    setHydrated(true)
+  }, [])
 
   const [showPassword, setShowPassword] = useState(false)
   const [globalError, setGlobalError] = useState<string | null>(null)
@@ -99,12 +104,8 @@ function LoginForm() {
           <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
             <Lock className="h-6 w-6 text-primary" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            PromptVault Admin
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Đăng nhập để quản lý nội dung
-          </p>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">PromptVault Admin</h1>
+          <p className="text-sm text-muted-foreground">Đăng nhập để quản lý nội dung</p>
         </div>
 
         {/* Global error banner */}
@@ -137,13 +138,14 @@ function LoginForm() {
                 autoFocus
                 placeholder="admin@example.com"
                 disabled={isSubmitting}
-                className={cn('pl-10', errors.email && 'border-destructive focus-visible:ring-destructive')}
+                className={cn(
+                  'pl-10',
+                  errors.email && 'border-destructive focus-visible:ring-destructive'
+                )}
                 {...register('email')}
               />
             </div>
-            {errors.email && (
-              <p className="text-xs text-destructive">{errors.email.message}</p>
-            )}
+            {errors.email && <p className="text-xs text-destructive">{errors.email.message}</p>}
           </div>
 
           {/* Password */}
@@ -169,11 +171,7 @@ function LoginForm() {
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                 aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
               >
-                {showPassword ? (
-                  <EyeOff className="h-4 w-4" />
-                ) : (
-                  <Eye className="h-4 w-4" />
-                )}
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
             {errors.password && (
@@ -189,18 +187,23 @@ function LoginForm() {
               className="h-4 w-4 rounded border-input accent-primary"
               {...register('remember_me')}
             />
-            <Label htmlFor="remember_me" className="cursor-pointer font-normal text-muted-foreground">
+            <Label
+              htmlFor="remember_me"
+              className="cursor-pointer font-normal text-muted-foreground"
+            >
               Nhớ đăng nhập (30 ngày)
             </Label>
           </div>
 
-          {/* Submit */}
-          <Button
-            type="submit"
-            className="w-full"
-            disabled={isSubmitting || isLocked}
-          >
-            {isSubmitting ? (
+          {/* Submit — disabled until React hydrates to prevent native GET submission */}
+          <Button type="submit" className="w-full" disabled={!hydrated || isSubmitting || isLocked}>
+            {!hydrated ? (
+              /* Skeleton state while JS loads */
+              <>
+                <span className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" />
+                Đang tải…
+              </>
+            ) : isSubmitting ? (
               <>
                 <span className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" />
                 Đang đăng nhập…

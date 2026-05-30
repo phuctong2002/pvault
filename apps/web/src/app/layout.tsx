@@ -3,7 +3,15 @@ import { Inter } from 'next/font/google'
 import './globals.css'
 import { Toaster } from 'sonner'
 
-const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
+const inter = Inter({
+  subsets: ['latin'],
+  variable: '--font-inter',
+  // Prevent compile-time hang when Docker can't reach Google Fonts.
+  // Next.js will try to download the font; on failure it falls back to the
+  // system font stack defined in tailwind.config.ts (font-sans).
+  display: 'swap',
+  preload: false,
+})
 
 export const metadata: Metadata = {
   title: {

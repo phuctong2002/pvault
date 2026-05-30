@@ -113,8 +113,10 @@ services:
     restart: unless-stopped
     command: npm run dev
     environment:
-      NEXT_PUBLIC_API_URL: http://localhost:${API_PORT:-8000}
-      # Internal container-to-container URL (SSR calls)
+      # Leave empty so browser uses relative URLs (/api/...) through Next.js proxy
+      # This avoids CSP connect-src violations when calling port 8000 directly.
+      NEXT_PUBLIC_API_URL: ""
+      # Internal container-to-container URL (SSR server components)
       API_INTERNAL_URL: http://api:8000
     volumes:
       - ./apps/web:/app
