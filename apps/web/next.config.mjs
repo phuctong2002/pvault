@@ -45,7 +45,9 @@ const nextConfig = {
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           {
             key: 'Permissions-Policy',
-            value: 'camera=(), microphone=(), geolocation=(), interest-cohort=()',
+            // Explicitly allow clipboard-write for same origin so the
+            // Copy button works. Other sensitive APIs are disabled.
+            value: 'camera=(), microphone=(), geolocation=(), interest-cohort=(), clipboard-write=(self)',
           },
           {
             // HSTS — only effective on HTTPS (ignored by browsers on HTTP)

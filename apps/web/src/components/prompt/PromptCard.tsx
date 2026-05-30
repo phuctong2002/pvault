@@ -4,6 +4,10 @@ import { ImageIcon } from 'lucide-react'
 
 import type { PromptListItem } from '@/types/api'
 import { CopyButton } from './CopyButton'
+
+// PromptListItem has content_excerpt for display; the card links to the
+// detail page for the full prompt. We pass content_excerpt to CopyButton
+// only as a quick-copy shortcut — the detail page copies the full content.
 import { OutputTypeBadge } from './OutputTypeBadge'
 import { TagBadge } from './TagBadge'
 
@@ -85,7 +89,7 @@ export function PromptCard({ prompt }: PromptCardProps) {
         )}
 
         {/* Footer — copy button right-aligned */}
-        <div className="flex items-center justify-end border-t pt-3 mt-auto">
+        <div className="mt-auto flex items-center justify-end border-t pt-3">
           <CopyButton text={prompt.content_excerpt} />
         </div>
       </div>
