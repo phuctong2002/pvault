@@ -6,9 +6,9 @@
  */
 
 import { useCallback, useEffect, useState, useTransition } from 'react'
-import { Loader2, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 
+import { Ti } from '@/lib/icons'
 import { adminGetAuditLogs } from '@/lib/api/admin'
 import { cn } from '@/lib/utils'
 import type { AuditAction, AuditLogResponse, PaginatedResponse } from '@/types/api'
@@ -31,15 +31,15 @@ const ACTION_OPTIONS: { value: AuditAction | ''; label: string }[] = [
 ]
 
 const ACTION_CLASSES: Record<string, string> = {
-  CREATE: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400',
-  UPDATE: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400',
-  DELETE: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400',
-  PUBLISH: 'bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400',
-  UNPUBLISH: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400',
-  LOGIN: 'bg-teal-100 text-teal-700 dark:bg-teal-900/30 dark:text-teal-400',
-  LOGOUT: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400',
-  LOGIN_FAILED: 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400',
-  ACCOUNT_LOCKED: 'bg-red-200 text-red-800 dark:bg-red-900/40 dark:text-red-300',
+  CREATE: 'bg-emerald-100 text-emerald-700',
+  UPDATE: 'bg-blue-100 text-blue-700',
+  DELETE: 'bg-red-100 text-red-700',
+  PUBLISH: 'bg-violet-100 text-violet-700',
+  UNPUBLISH: 'bg-amber-100 text-amber-700',
+  LOGIN: 'bg-teal-100 text-teal-700',
+  LOGOUT: 'bg-slate-100 text-slate-600',
+  LOGIN_FAILED: 'bg-orange-100 text-orange-700',
+  ACCOUNT_LOCKED: 'bg-red-200 text-red-800',
 }
 
 function formatDate(iso: string) {
@@ -136,9 +136,9 @@ export default function AuditLogsPage() {
             title="Làm mới"
           >
             {isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              <Ti name="loader" className="animate-spin text-base" aria-hidden />
             ) : (
-              <RefreshCw className="h-4 w-4" aria-hidden />
+              <Ti name="refresh" className="text-base" aria-hidden />
             )}
           </button>
         </div>
@@ -166,7 +166,7 @@ export default function AuditLogsPage() {
               {isPending && logs.length === 0 && (
                 <tr>
                   <td colSpan={6} className="px-4 py-12 text-center text-muted-foreground">
-                    <Loader2 className="mx-auto h-6 w-6 animate-spin" aria-hidden />
+                    <Ti name="loader" className="mx-auto animate-spin text-xl" aria-hidden />
                   </td>
                 </tr>
               )}
@@ -205,7 +205,7 @@ export default function AuditLogsPage() {
                         {log.resource_id ? ` #${log.resource_id}` : ''}
                       </span>
                     ) : (
-                      <span className="text-muted-foreground/50">—</span>
+                      <span className="text-muted-foreground/50">&mdash;</span>
                     )}
                   </td>
                   <td className="px-4 py-3 text-xs">
@@ -237,9 +237,8 @@ export default function AuditLogsPage() {
               disabled={page <= 1 || isPending}
               className="rounded-md border px-3 py-1.5 text-xs hover:bg-accent disabled:opacity-40"
             >
-              ← Trước
+              &larr; Trước
             </button>
-            {/* Page number buttons — show at most 7 */}
             {Array.from({ length: Math.min(totalPages, 7) }, (_, i) => {
               const p =
                 totalPages <= 7
@@ -271,7 +270,7 @@ export default function AuditLogsPage() {
               disabled={page >= totalPages || isPending}
               className="rounded-md border px-3 py-1.5 text-xs hover:bg-accent disabled:opacity-40"
             >
-              Sau →
+              Sau &rarr;
             </button>
           </div>
         </div>

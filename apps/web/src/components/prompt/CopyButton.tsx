@@ -1,15 +1,17 @@
 'use client'
 
 import { useState } from 'react'
-import { Check, Copy } from 'lucide-react'
 import { toast } from 'sonner'
 
+import { Ti } from '@/lib/icons'
 import { cn } from '@/lib/utils'
 
 interface CopyButtonProps {
   /** Text that will be written to the clipboard. */
   text: string
   className?: string
+  /** Visual variant: 'default' (text+icon button) or 'circular' (icon-only round) */
+  variant?: 'default' | 'circular'
 }
 
 /**
@@ -18,34 +20,27 @@ interface CopyButtonProps {
  * Strategy (in order):
  *  1. navigator.clipboard.writeText  — modern async Clipboard API
  *  2. textarea + execCommand('copy') — legacy fallback
- *
- * The button shows "Đã sao chép" immediately on click so the user gets
- * instant feedback even while the async write is in-flight.
  */
-export function CopyButton({ text, className }: CopyButtonProps) {
+export function CopyButton({ text, className, variant = 'default' }: CopyButtonProps) {
   const [copied, setCopied] = useState(false)
 
   async function handleCopy(e: React.MouseEvent) {
-    // Stop card <Link> from navigating when the button is inside a card
     e.preventDefault()
     e.stopPropagation()
 
-    // Optimistic feedback — flip state before the async write
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
 
-    // ── Primary: async Clipboard API ────────────────────────────────
     if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
       try {
         await navigator.clipboard.writeText(text)
-        toast.success('Đã sao chép ✓', { duration: 2000 })
+        toast.success('Đã sao chép', { duration: 2000 })
         return
       } catch (err) {
         console.warn('[CopyButton] navigator.clipboard failed, trying execCommand fallback:', err)
       }
     }
 
-    // ── Fallback: textarea + execCommand ────────────────────────────
     try {
       const ta = document.createElement('textarea')
       ta.value = text
@@ -58,7 +53,7 @@ export function CopyButton({ text, className }: CopyButtonProps) {
       document.body.removeChild(ta)
 
       if (ok) {
-        toast.success('Đã sao chép ✓', { duration: 2000 })
+        toast.success('Đã sao chép', { duration: 2000 })
       } else {
         toast.error('Không thể sao chép — hãy chọn và sao chép thủ công.')
       }
@@ -66,6 +61,27 @@ export function CopyButton({ text, className }: CopyButtonProps) {
       console.error('[CopyButton] execCommand fallback failed:', err)
       toast.error('Không thể sao chép — hãy chọn và sao chép thủ công.')
     }
+  }
+
+  if (variant === 'circular') {
+    return (
+      <button
+        type="button"
+        onClick={handleCopy}
+        aria-label={copied ? 'Đã sao chép' : 'Sao chép prompt'}
+        className={cn(
+          'flex h-[30px] w-[30px] items-center justify-center rounded-full',
+          'border-[0.5px] border-[rgba(255,255,255,0.15)] bg-[#2c2a25]',
+          'text-white transition-all duration-200',
+          'hover:bg-[#3d3a35]',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c47d5a]',
+          copied && 'border-transparent bg-[#c47d5a]',
+          className
+        )}
+      >
+        <Ti name={copied ? 'check' : 'copy'} className="text-[13px]" aria-hidden />
+      </button>
+    )
   }
 
   return (
@@ -80,18 +96,18 @@ export function CopyButton({ text, className }: CopyButtonProps) {
         'hover:bg-accent hover:text-accent-foreground',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
         'disabled:pointer-events-none disabled:opacity-50',
-        copied && 'border-emerald-300 bg-emerald-50 text-emerald-600 hover:text-emerald-600',
+        copied && 'bg-[#c47d5a]/10 text-[#c47d5a]',
         className
       )}
     >
       {copied ? (
         <>
-          <Check className="h-3.5 w-3.5" aria-hidden />
+          <Ti name="check" className="text-sm" aria-hidden />
           Đã sao chép
         </>
       ) : (
         <>
-          <Copy className="h-3.5 w-3.5" aria-hidden />
+          <Ti name="copy" className="text-sm" aria-hidden />
           Sao chép
         </>
       )}

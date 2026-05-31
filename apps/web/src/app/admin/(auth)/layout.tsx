@@ -11,7 +11,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { Menu, X } from 'lucide-react'
+import { Ti } from '@/lib/icons'
 
 import { AdminSidebar } from '@/components/admin/AdminSidebar'
 import { LogoutButton } from '@/components/admin/logout-button'
@@ -35,9 +35,9 @@ export default function AdminAuthLayout({ children }: { children: React.ReactNod
             className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
           >
             {collapsed ? (
-              <Menu className="h-5 w-5" aria-hidden />
+              <Ti name="menu-2" className="text-lg" aria-hidden />
             ) : (
-              <X className="h-5 w-5" aria-hidden />
+              <Ti name="x" className="text-lg" aria-hidden />
             )}
           </button>
 

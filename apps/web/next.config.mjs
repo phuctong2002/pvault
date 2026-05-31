@@ -24,6 +24,17 @@ const nextConfig = {
     ],
   },
 
+  // Redirect /prompts to /
+  async redirects() {
+    return [
+      {
+        source: '/prompts',
+        destination: '/',
+        permanent: true,
+      },
+    ]
+  },
+
   // Proxy API calls to FastAPI in development
   async rewrites() {
     return [

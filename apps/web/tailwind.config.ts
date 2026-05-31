@@ -10,7 +10,9 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['var(--font-inter)', 'system-ui', 'sans-serif'],
+        sans: ['var(--font-outfit)', 'system-ui', 'sans-serif'],
+        mono: ['var(--font-ibm-plex-mono)', 'monospace'],
+        accent: ['var(--font-caveat)', 'cursive'],
       },
       colors: {
         border: 'hsl(var(--border))',
@@ -42,11 +44,33 @@ const config: Config = {
           DEFAULT: 'hsl(var(--card))',
           foreground: 'hsl(var(--card-foreground))',
         },
+        terra: {
+          DEFAULT: '#c47d5a',
+          light: 'rgba(196, 125, 90, 0.1)',
+          bg: 'rgba(196, 125, 90, 0.05)',
+        },
+        cta: {
+          DEFAULT: '#2c2a25',
+          foreground: '#f8f6f1',
+        },
+        category: {
+          image: '#5a8fbf',
+          video: '#d4805a',
+          text: '#c4a24e',
+          logo: '#7a8f6e',
+          poster: '#b07cc3',
+        },
       },
       borderRadius: {
         lg: 'var(--radius)',
         md: 'calc(var(--radius) - 2px)',
         sm: 'calc(var(--radius) - 4px)',
+        card: '14px',
+        modal: '20px',
+        btn: '12px',
+        pill: '40px',
+        tag: '8px',
+        xs: '4px',
       },
     },
   },

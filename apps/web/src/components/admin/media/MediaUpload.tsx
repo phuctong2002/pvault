@@ -13,9 +13,9 @@
 
 import { useCallback, useRef, useState } from 'react'
 import Image from 'next/image'
-import { Loader2, Trash2, Upload, Video } from 'lucide-react'
 import { toast } from 'sonner'
 
+import { Ti } from '@/lib/icons'
 import { adminUploadMedia } from '@/lib/api/admin'
 import { cn } from '@/lib/utils'
 
@@ -161,13 +161,13 @@ export function MediaUpload({
               : 'border-input hover:border-primary/50 hover:bg-muted/50'
           )}
         >
-          <Upload className="h-8 w-8 text-muted-foreground" aria-hidden />
+          <Ti name="upload" className="text-2xl text-muted-foreground" aria-hidden />
           <p className="text-sm font-medium text-foreground">Kéo thả hoặc click để chọn file</p>
           <p className="text-xs text-muted-foreground">
             {accept === 'image'
               ? `JPG, PNG, WebP — tối đa ${IMAGE_MAX_MB}MB`
               : `MP4, WebM — tối đa ${VIDEO_MAX_MB}MB`}{' '}
-            · Tối đa {limit} file
+            &middot; Tối đa {limit} file
           </p>
           <input
             ref={inputRef}
@@ -184,7 +184,7 @@ export function MediaUpload({
       {/* Upload progress */}
       {uploading.map((u) => (
         <div key={u.name} className="flex items-center gap-3 rounded-lg border bg-muted/30 p-3">
-          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" aria-hidden />
+          <Ti name="loader" className="shrink-0 animate-spin text-base text-primary" aria-hidden />
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs font-medium">{u.name}</p>
             <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">
@@ -221,7 +221,7 @@ export function MediaUpload({
                 />
               ) : (
                 <div className="flex h-full items-center justify-center gap-2 text-muted-foreground">
-                  <Video className="h-6 w-6" aria-hidden />
+                  <Ti name="video" className="text-xl" aria-hidden />
                   <span className="max-w-[120px] truncate text-xs">{file.name}</span>
                 </div>
               )}
@@ -233,7 +233,7 @@ export function MediaUpload({
                 aria-label={`Xoá ${file.name}`}
                 className="absolute right-1.5 top-1.5 rounded-full bg-black/60 p-1 text-white opacity-0 transition-opacity group-hover:opacity-100"
               >
-                <Trash2 className="h-3.5 w-3.5" aria-hidden />
+                <Ti name="trash" className="text-sm" aria-hidden />
               </button>
             </div>
           ))}

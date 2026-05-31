@@ -1,12 +1,10 @@
 import Link from 'next/link'
-import { Layers } from 'lucide-react'
 
 // ---------------------------------------------------------------------------
 // Footer — Server Component, fully static
 // ---------------------------------------------------------------------------
 
 const LINKS = [
-  { href: '/prompts', label: 'Khám phá', external: false },
   {
     href: 'http://localhost:8000/docs',
     label: 'API Docs',
@@ -16,19 +14,20 @@ const LINKS = [
 
 export function Footer() {
   return (
-    <footer className="border-t bg-muted/30">
+    <footer className="border-t border-[rgba(0,0,0,0.05)] bg-[#f8f6f1]">
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
         {/* Top row */}
         <div className="flex flex-col items-center gap-6 sm:flex-row sm:justify-between">
           {/* Brand */}
           <div className="flex flex-col items-center gap-1 sm:items-start">
-            <Link href="/" className="flex items-center gap-2">
-              <Layers className="h-4 w-4 text-primary" />
-              <span className="text-sm font-bold text-foreground">PromptVault</span>
+            <Link
+              href="/"
+              className="flex items-center gap-0 font-accent text-sm font-semibold tracking-tight text-foreground"
+            >
+              <span>Prompt</span>
+              <span className="text-[#c47d5a]">Vault</span>
             </Link>
-            <p className="text-xs text-muted-foreground">
-              Thư viện AI Prompt chất lượng cao
-            </p>
+            <p className="text-xs text-muted-foreground">Thư viện AI Prompt chất lượng cao</p>
           </div>
 
           {/* Nav links */}
@@ -56,7 +55,7 @@ export function Footer() {
         </div>
 
         {/* Bottom: copyright */}
-        <div className="mt-6 border-t pt-4 text-center">
+        <div className="mt-6 border-t border-[rgba(0,0,0,0.05)] pt-4 text-center">
           <p className="text-xs text-muted-foreground">
             &copy; {new Date().getFullYear()} PromptVault. All rights reserved.
           </p>

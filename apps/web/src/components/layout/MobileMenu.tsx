@@ -3,14 +3,11 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Layers, Menu, X } from 'lucide-react'
 
+import { Ti } from '@/lib/icons'
 import { cn } from '@/lib/utils'
 
-const NAV_LINKS = [
-  { href: '/', label: 'Trang chủ' },
-  { href: '/prompts', label: 'Khám phá' },
-]
+const NAV_LINKS: { href: string; label: string }[] = []
 
 export function MobileMenu() {
   const [open, setOpen] = useState(false)
@@ -37,15 +34,15 @@ export function MobileMenu() {
         onClick={() => setOpen((v) => !v)}
         aria-label={open ? 'Đóng menu' : 'Mở menu'}
         aria-expanded={open}
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground md:hidden"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground md:hidden"
       >
-        {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+        {open ? <Ti name="x" className="text-lg" /> : <Ti name="menu-2" className="text-lg" />}
       </button>
 
       {/* ── Backdrop ─────────────────────────────────────────────── */}
       {open && (
         <div
-          className="fixed inset-0 z-40 bg-background/80 backdrop-blur-sm md:hidden"
+          className="fixed inset-0 z-40 bg-[rgba(0,0,0,0.3)] backdrop-blur-sm md:hidden"
           onClick={() => setOpen(false)}
           aria-hidden
         />
@@ -54,30 +51,30 @@ export function MobileMenu() {
       {/* ── Slide-in drawer ──────────────────────────────────────── */}
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r bg-background shadow-xl transition-transform duration-300 ease-in-out md:hidden',
-          open ? 'translate-x-0' : '-translate-x-full',
+          'fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-[rgba(0,0,0,0.05)] bg-white shadow-xl transition-transform duration-300 ease-in-out md:hidden',
+          open ? 'translate-x-0' : '-translate-x-full'
         )}
         aria-label="Điều hướng"
         role="dialog"
         aria-modal
       >
         {/* Drawer header */}
-        <div className="flex h-14 shrink-0 items-center justify-between border-b px-4">
+        <div className="flex h-14 shrink-0 items-center justify-between border-b border-[rgba(0,0,0,0.05)] px-4">
           <Link
             href="/"
-            className="flex items-center gap-2 text-foreground"
+            className="flex items-center gap-0 font-accent text-[15px] font-semibold tracking-tight text-foreground"
             onClick={() => setOpen(false)}
           >
-            <Layers className="h-5 w-5 text-primary" />
-            <span className="font-bold">PromptVault</span>
+            <span>Prompt</span>
+            <span className="text-[#c47d5a]">Vault</span>
           </Link>
           <button
             type="button"
             onClick={() => setOpen(false)}
             aria-label="Đóng menu"
-            className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent"
+            className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
           >
-            <X className="h-4 w-4" />
+            <Ti name="x" className="text-base" />
           </button>
         </div>
 
@@ -92,8 +89,8 @@ export function MobileMenu() {
                   className={cn(
                     'block rounded-md px-3 py-2.5 text-sm font-medium transition-colors',
                     pathname === link.href
-                      ? 'bg-primary/10 text-primary'
-                      : 'text-foreground hover:bg-accent hover:text-accent-foreground',
+                      ? 'text-[#c47d5a]'
+                      : 'text-foreground hover:text-[#c47d5a]'
                   )}
                 >
                   {link.label}

@@ -10,8 +10,8 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import Image from 'next/image'
-import { ChevronLeft, ChevronRight, X, ZoomIn } from 'lucide-react'
 
+import { Ti } from '@/lib/icons'
 import { cn } from '@/lib/utils'
 import type { MediaFile } from '@/types/api'
 
@@ -76,7 +76,7 @@ export function MediaGallery({ files, title }: MediaGalleryProps) {
           'grid gap-3',
           files.length === 1 && 'grid-cols-1',
           files.length === 2 && 'grid-cols-2',
-          files.length >= 3 && 'grid-cols-2 sm:grid-cols-3',
+          files.length >= 3 && 'grid-cols-2 sm:grid-cols-3'
         )}
       >
         {files.map((file, index) => (
@@ -86,8 +86,8 @@ export function MediaGallery({ files, title }: MediaGalleryProps) {
             onClick={() => setLightboxIndex(index)}
             aria-label={`Xem ảnh ${index + 1} — ${title}`}
             className={cn(
-              'group relative overflow-hidden rounded-xl border bg-muted',
-              files.length === 1 ? 'aspect-[16/9]' : 'aspect-video',
+              'group relative overflow-hidden rounded-xl border border-[rgba(0,0,0,0.05)] bg-muted',
+              files.length === 1 ? 'aspect-[16/9]' : 'aspect-video'
             )}
           >
             <Image
@@ -99,8 +99,9 @@ export function MediaGallery({ files, title }: MediaGalleryProps) {
             />
             {/* Hover overlay */}
             <div className="absolute inset-0 flex items-center justify-center bg-black/0 transition-colors duration-200 group-hover:bg-black/25">
-              <ZoomIn
-                className="h-7 w-7 text-white opacity-0 drop-shadow-lg transition-opacity duration-200 group-hover:opacity-100"
+              <Ti
+                name="zoom-in"
+                className="text-2xl text-white opacity-0 drop-shadow-lg transition-opacity duration-200 group-hover:opacity-100"
                 aria-hidden
               />
             </div>
@@ -114,7 +115,7 @@ export function MediaGallery({ files, title }: MediaGalleryProps) {
           role="dialog"
           aria-modal="true"
           aria-label={`Lightbox — ${title}`}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/92 p-4"
+          className="bg-black/92 fixed inset-0 z-50 flex items-center justify-center p-4"
           onClick={close}
         >
           {/* Close button */}
@@ -124,7 +125,7 @@ export function MediaGallery({ files, title }: MediaGalleryProps) {
             aria-label="Đóng lightbox"
             className="absolute right-4 top-4 z-10 rounded-full bg-white/10 p-2.5 text-white backdrop-blur-sm transition-colors hover:bg-white/25"
           >
-            <X className="h-5 w-5" aria-hidden />
+            <Ti name="x" className="text-lg" aria-hidden />
           </button>
 
           {/* Counter */}
@@ -159,7 +160,7 @@ export function MediaGallery({ files, title }: MediaGalleryProps) {
                 aria-label="Ảnh trước"
                 className="absolute left-4 top-1/2 -translate-y-1/2 rounded-full bg-white/10 p-3 text-white backdrop-blur-sm transition-colors hover:bg-white/25"
               >
-                <ChevronLeft className="h-6 w-6" aria-hidden />
+                <Ti name="chevron-left" className="text-xl" aria-hidden />
               </button>
               <button
                 type="button"
@@ -170,7 +171,7 @@ export function MediaGallery({ files, title }: MediaGalleryProps) {
                 aria-label="Ảnh tiếp theo"
                 className="absolute right-4 top-1/2 -translate-y-1/2 rounded-full bg-white/10 p-3 text-white backdrop-blur-sm transition-colors hover:bg-white/25"
               >
-                <ChevronRight className="h-6 w-6" aria-hidden />
+                <Ti name="chevron-right" className="text-xl" aria-hidden />
               </button>
 
               {/* Dot indicators */}
@@ -189,7 +190,7 @@ export function MediaGallery({ files, title }: MediaGalleryProps) {
                       'rounded-full transition-all duration-200',
                       i === lightboxIndex
                         ? 'h-2 w-5 bg-white'
-                        : 'h-2 w-2 bg-white/40 hover:bg-white/70',
+                        : 'h-2 w-2 bg-white/40 hover:bg-white/70'
                     )}
                   />
                 ))}

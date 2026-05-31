@@ -1,14 +1,28 @@
 import type { Metadata } from 'next'
-import { Inter } from 'next/font/google'
+import { Outfit, Caveat, IBM_Plex_Mono } from 'next/font/google'
 import './globals.css'
 import { Toaster } from 'sonner'
 
-const inter = Inter({
+const outfit = Outfit({
   subsets: ['latin'],
-  variable: '--font-inter',
-  // Prevent compile-time hang when Docker can't reach Google Fonts.
-  // Next.js will try to download the font; on failure it falls back to the
-  // system font stack defined in tailwind.config.ts (font-sans).
+  weight: ['300', '400', '500', '600', '700'],
+  variable: '--font-outfit',
+  display: 'swap',
+  preload: false,
+})
+
+const caveat = Caveat({
+  subsets: ['latin'],
+  weight: ['500', '600'],
+  variable: '--font-caveat',
+  display: 'swap',
+  preload: false,
+})
+
+const ibmPlexMono = IBM_Plex_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500'],
+  variable: '--font-ibm-plex-mono',
   display: 'swap',
   preload: false,
 })
@@ -32,10 +46,16 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="vi" className={inter.variable}>
+    <html lang="vi" className={`${outfit.variable} ${caveat.variable} ${ibmPlexMono.variable}`}>
+      <head>
+        <link
+          rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"
+        />
+      </head>
       <body className="min-h-screen bg-background font-sans antialiased">
         {children}
-        <Toaster richColors position="top-right" />
+        <Toaster position="bottom-center" />
       </body>
     </html>
   )

@@ -4,31 +4,19 @@
  * No client JavaScript needed.
  */
 import Link from 'next/link'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
 
+import { Ti } from '@/lib/icons'
 import { cn } from '@/lib/utils'
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
-/**
- * Returns an array of page numbers and 'dots' placeholders to render.
- *
- * Examples (total=10):
- *   current=1  → [1, 2, 3, 4, 'dots', 10]
- *   current=5  → [1, 'dots', 3, 4, 5, 6, 7, 'dots', 10]
- *   current=9  → [1, 'dots', 7, 8, 9, 10]
- *   total=5    → [1, 2, 3, 4, 5]
- */
-export function getPageRange(
-  current: number,
-  total: number,
-): (number | 'dots')[] {
+export function getPageRange(current: number, total: number): (number | 'dots')[] {
   if (total <= 1) return []
   if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1)
 
-  const delta = 2 // pages shown each side of current
+  const delta = 2
   const left = Math.max(2, current - delta)
   const right = Math.min(total - 1, current + delta)
 
@@ -42,12 +30,9 @@ export function getPageRange(
   return items
 }
 
-/**
- * Build a URL for a specific page while preserving all other search params.
- */
 function pageUrl(
   searchParams: Record<string, string | string[] | undefined>,
-  targetPage: number,
+  targetPage: number
 ): string {
   const sp = new URLSearchParams()
 
@@ -57,11 +42,10 @@ function pageUrl(
     else if (val !== undefined) sp.set(key, val)
   }
 
-  // Omit page=1 from the URL (cleaner canonical)
   if (targetPage > 1) sp.set('page', String(targetPage))
 
   const qs = sp.toString()
-  return qs ? `/prompts?${qs}` : '/prompts'
+  return qs ? `/?${qs}` : '/'
 }
 
 // ---------------------------------------------------------------------------
@@ -69,7 +53,7 @@ function pageUrl(
 // ---------------------------------------------------------------------------
 
 const base =
-  'inline-flex h-9 min-w-[2.25rem] items-center justify-center rounded-md px-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+  'inline-flex h-9 min-w-[2.25rem] items-center justify-center rounded-md px-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c47d5a]'
 
 // ---------------------------------------------------------------------------
 // Component
@@ -82,12 +66,7 @@ interface PaginationProps {
   className?: string
 }
 
-export function Pagination({
-  page,
-  total_pages,
-  searchParams,
-  className,
-}: PaginationProps) {
+export function Pagination({ page, total_pages, searchParams, className }: PaginationProps) {
   if (total_pages <= 1) return null
 
   const range = getPageRange(page, total_pages)
@@ -104,17 +83,20 @@ export function Pagination({
         <Link
           href={pageUrl(searchParams, page - 1)}
           aria-label="Trang trước"
-          className={cn(base, 'border border-input bg-background hover:bg-accent hover:text-accent-foreground')}
+          className={cn(
+            base,
+            'border border-[rgba(0,0,0,0.08)] bg-background hover:bg-muted hover:text-foreground'
+          )}
         >
-          <ChevronLeft className="h-4 w-4" aria-hidden />
+          <Ti name="chevron-left" className="text-base" aria-hidden />
           <span className="ml-1 hidden sm:inline">Trước</span>
         </Link>
       ) : (
         <span
           aria-disabled
-          className={cn(base, 'cursor-not-allowed border border-input opacity-40')}
+          className={cn(base, 'cursor-not-allowed border border-[rgba(0,0,0,0.08)] opacity-40')}
         >
-          <ChevronLeft className="h-4 w-4" aria-hidden />
+          <Ti name="chevron-left" className="text-base" aria-hidden />
           <span className="ml-1 hidden sm:inline">Trước</span>
         </span>
       )}
@@ -138,13 +120,13 @@ export function Pagination({
             className={cn(
               base,
               item === page
-                ? 'bg-primary text-primary-foreground pointer-events-none'
-                : 'border border-input bg-background hover:bg-accent hover:text-accent-foreground',
+                ? 'pointer-events-none bg-[#2c2a25] font-semibold text-[#f8f6f1]'
+                : 'border border-[rgba(0,0,0,0.08)] bg-background hover:bg-muted hover:text-foreground'
             )}
           >
             {item}
           </Link>
-        ),
+        )
       )}
 
       {/* Next */}
@@ -152,22 +134,25 @@ export function Pagination({
         <Link
           href={pageUrl(searchParams, page + 1)}
           aria-label="Trang tiếp"
-          className={cn(base, 'border border-input bg-background hover:bg-accent hover:text-accent-foreground')}
+          className={cn(
+            base,
+            'border border-[rgba(0,0,0,0.08)] bg-background hover:bg-muted hover:text-foreground'
+          )}
         >
           <span className="mr-1 hidden sm:inline">Tiếp</span>
-          <ChevronRight className="h-4 w-4" aria-hidden />
+          <Ti name="chevron-right" className="text-base" aria-hidden />
         </Link>
       ) : (
         <span
           aria-disabled
-          className={cn(base, 'cursor-not-allowed border border-input opacity-40')}
+          className={cn(base, 'cursor-not-allowed border border-[rgba(0,0,0,0.08)] opacity-40')}
         >
           <span className="mr-1 hidden sm:inline">Tiếp</span>
-          <ChevronRight className="h-4 w-4" aria-hidden />
+          <Ti name="chevron-right" className="text-base" aria-hidden />
         </span>
       )}
 
-      {/* Page summary — visible on mobile where number buttons are limited */}
+      {/* Page summary — visible on mobile */}
       <span className="w-full text-center text-xs text-muted-foreground sm:hidden">
         Trang {page} / {total_pages}
       </span>

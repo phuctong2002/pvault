@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * T-14 — Filter bar for /prompts.
+ * T-14 — Filter bar for /prompts (Pinterest-style horizontal pill tabs).
  *
  * Manages output-type toggles + tag toggles in local state, then
  * pushes URL updates with a 300ms debounce so rapid multi-select
@@ -14,11 +14,10 @@
 
 import { useCallback, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ChevronDown, ChevronUp, SlidersHorizontal, X } from 'lucide-react'
 
 import { OUTPUT_TYPE_META } from '@/components/prompt/OutputTypeBadge'
-import { TagBadge } from '@/components/prompt/TagBadge'
 import { OUTPUT_TYPES } from '@/lib/constants'
+import { Ti } from '@/lib/icons'
 import { cn } from '@/lib/utils'
 import type { OutputType, TagResponse } from '@/types/api'
 
@@ -27,7 +26,7 @@ import type { OutputType, TagResponse } from '@/types/api'
 // ---------------------------------------------------------------------------
 
 /** Tags shown before the "Show more" fold. */
-const TAG_FOLD = 10
+const TAG_FOLD = 8
 
 // ---------------------------------------------------------------------------
 // Component
@@ -50,14 +49,13 @@ export function FilterBar({
   const router = useRouter()
   const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined)
 
-  // Local filter state — optimistic UI
   const [outputTypes, setOutputTypes] = useState<OutputType[]>(initialOutputTypes)
   const [tagIds, setTagIds] = useState<number[]>(initialTagIds)
   const [showAllTags, setShowAllTags] = useState(false)
 
-  const activeCount = outputTypes.length + tagIds.length
   const visibleTags = showAllTags ? availableTags : availableTags.slice(0, TAG_FOLD)
   const hiddenTagCount = Math.max(0, availableTags.length - TAG_FOLD)
+  const hasActiveFilters = outputTypes.length > 0 || tagIds.length > 0
 
   // ------------------------------------------------------------------
   // URL builder
@@ -72,10 +70,10 @@ export function FilterBar({
         nextTypes.forEach((t) => sp.append('output_types', t))
         nextTagIds.forEach((id) => sp.append('tag_ids', String(id)))
         const qs = sp.toString()
-        router.push(qs ? `/prompts?${qs}` : '/prompts')
+        router.push(qs ? `/?${qs}` : '/')
       }, 300)
     },
-    [router, initialQuery],
+    [router, initialQuery]
   )
 
   // ------------------------------------------------------------------
@@ -91,9 +89,7 @@ export function FilterBar({
   }
 
   function toggleTag(id: number) {
-    const next = tagIds.includes(id)
-      ? tagIds.filter((i) => i !== id)
-      : [...tagIds, id]
+    const next = tagIds.includes(id) ? tagIds.filter((i) => i !== id) : [...tagIds, id]
     setTagIds(next)
     pushUrl(outputTypes, next)
   }
@@ -105,127 +101,105 @@ export function FilterBar({
     const sp = new URLSearchParams()
     if (initialQuery?.trim()) sp.set('q', initialQuery.trim())
     const qs = sp.toString()
-    router.push(qs ? `/prompts?${qs}` : '/prompts')
+    router.push(qs ? `/?${qs}` : '/')
   }
 
   // ------------------------------------------------------------------
-  // Render
+  // Render — horizontal scrollable pill tabs
   // ------------------------------------------------------------------
 
   return (
-    <aside
+    <div
+      className="custom-scrollbar flex items-center gap-2 overflow-x-auto py-3"
+      role="group"
       aria-label="Bộ lọc"
-      className="mb-6 space-y-3 rounded-xl border bg-card p-4 shadow-sm"
     >
-      {/* ── Header ─────────────────────────────────────────────── */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-          <SlidersHorizontal className="h-4 w-4 text-primary" aria-hidden />
-          Bộ lọc
-          {activeCount > 0 && (
-            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[10px] font-bold text-primary-foreground">
-              {activeCount}
-            </span>
-          )}
-        </div>
-
-        {activeCount > 0 && (
-          <button
-            type="button"
-            onClick={clearAll}
-            className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
-          >
-            <X className="h-3.5 w-3.5" aria-hidden />
-            Xoá tất cả
-          </button>
+      {/* "All" pill */}
+      <button
+        type="button"
+        onClick={clearAll}
+        className={cn(
+          'inline-flex shrink-0 items-center gap-1.5 rounded-[40px] border-[0.5px] px-[14px] py-[6px] text-xs font-medium transition-all duration-150',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c47d5a] focus-visible:ring-offset-1 focus-visible:ring-offset-[#f8f6f1]',
+          !hasActiveFilters
+            ? 'border-transparent bg-[#2c2a25] font-semibold text-[#f8f6f1]'
+            : 'border-[rgba(0,0,0,0.08)] text-[#5a5650] hover:border-[rgba(0,0,0,0.15)]'
         )}
-      </div>
+      >
+        Tất cả
+      </button>
 
-      {/* ── Output type row ────────────────────────────────────── */}
-      <div>
-        <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          Loại đầu ra
-        </p>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Lọc theo loại đầu ra">
-          {OUTPUT_TYPES.map((type) => {
-            const { label, Icon, classes } = OUTPUT_TYPE_META[type]
-            const active = outputTypes.includes(type)
-            return (
-              <button
-                key={type}
-                type="button"
-                onClick={() => toggleOutputType(type)}
-                aria-pressed={active}
-                className={cn(
-                  'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-all',
-                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
-                  active
-                    ? cn('border-transparent', classes)
-                    : 'border-input bg-background text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-                )}
-              >
-                <Icon className="h-3 w-3" aria-hidden />
-                {label}
-              </button>
-            )
-          })}
-        </div>
-      </div>
-
-      {/* ── Tags ───────────────────────────────────────────────── */}
-      {availableTags.length > 0 && (
-        <div>
-          <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            Tags
-          </p>
-          <div
-            className="flex flex-wrap gap-1.5"
-            role="group"
-            aria-label="Lọc theo tag"
-          >
-            {visibleTags.map((tag) => {
-              const active = tagIds.includes(tag.id)
-              return (
-                <button
-                  key={tag.id}
-                  type="button"
-                  onClick={() => toggleTag(tag.id)}
-                  aria-pressed={active}
-                  className={cn(
-                    'rounded-full transition-all',
-                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
-                    active
-                      ? 'ring-2 ring-primary ring-offset-1'
-                      : 'opacity-70 hover:opacity-100',
-                  )}
-                >
-                  <TagBadge tag={tag} size="sm" />
-                </button>
-              )
-            })}
-
-            {/* Show more / less toggle */}
-            {hiddenTagCount > 0 && (
-              <button
-                type="button"
-                onClick={() => setShowAllTags((v) => !v)}
-                className="inline-flex items-center gap-0.5 rounded-full border border-dashed border-input px-2 py-0.5 text-xs text-muted-foreground hover:border-foreground hover:text-foreground"
-              >
-                {showAllTags ? (
-                  <>
-                    <ChevronUp className="h-3 w-3" aria-hidden />
-                    Thu gọn
-                  </>
-                ) : (
-                  <>
-                    <ChevronDown className="h-3 w-3" aria-hidden />+{hiddenTagCount} tag
-                  </>
-                )}
-              </button>
+      {/* Output type pills */}
+      {OUTPUT_TYPES.map((type) => {
+        const { label, color } = OUTPUT_TYPE_META[type]
+        const active = outputTypes.includes(type)
+        return (
+          <button
+            key={type}
+            type="button"
+            onClick={() => toggleOutputType(type)}
+            aria-pressed={active}
+            className={cn(
+              'inline-flex shrink-0 items-center gap-1.5 rounded-[40px] border-[0.5px] px-[14px] py-[6px] text-xs font-medium transition-all duration-150',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c47d5a] focus-visible:ring-offset-1 focus-visible:ring-offset-[#f8f6f1]',
+              active
+                ? 'border-transparent font-semibold text-white'
+                : 'border-[rgba(0,0,0,0.08)] text-[#5a5650] hover:border-[rgba(0,0,0,0.15)]'
             )}
-          </div>
-        </div>
+            style={active ? { backgroundColor: color } : undefined}
+          >
+            {/* Color dot */}
+            <span
+              className="inline-block h-[6px] w-[6px] rounded-full"
+              style={{ backgroundColor: color }}
+              aria-hidden
+            />
+            {label}
+          </button>
+        )
+      })}
+
+      {/* Tag pills */}
+      {visibleTags.map((tag) => {
+        const active = tagIds.includes(tag.id)
+        return (
+          <button
+            key={tag.id}
+            type="button"
+            onClick={() => toggleTag(tag.id)}
+            aria-pressed={active}
+            className={cn(
+              'inline-flex shrink-0 items-center rounded-[40px] border-[0.5px] px-[14px] py-[6px] text-xs font-medium transition-all duration-150',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c47d5a] focus-visible:ring-offset-1 focus-visible:ring-offset-[#f8f6f1]',
+              active
+                ? 'border-transparent bg-[#2c2a25] font-semibold text-[#f8f6f1]'
+                : 'border-[rgba(0,0,0,0.08)] text-[#5a5650] hover:border-[rgba(0,0,0,0.15)]'
+            )}
+          >
+            {tag.name}
+          </button>
+        )
+      })}
+
+      {/* Show more / less toggle */}
+      {hiddenTagCount > 0 && (
+        <button
+          type="button"
+          onClick={() => setShowAllTags((v) => !v)}
+          className="inline-flex shrink-0 items-center gap-0.5 rounded-[40px] border border-dashed border-[rgba(0,0,0,0.12)] px-[14px] py-[6px] text-xs text-muted-foreground transition-colors hover:border-[rgba(0,0,0,0.2)] hover:text-foreground"
+        >
+          {showAllTags ? (
+            <>
+              <Ti name="chevron-up" className="text-xs" aria-hidden />
+              Thu gọn
+            </>
+          ) : (
+            <>
+              <Ti name="chevron-down" className="text-xs" aria-hidden />+{hiddenTagCount}
+            </>
+          )}
+        </button>
       )}
-    </aside>
+    </div>
   )
 }

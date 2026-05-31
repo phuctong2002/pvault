@@ -13,8 +13,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Search, X } from 'lucide-react'
 
+import { Ti } from '@/lib/icons'
 import { cn } from '@/lib/utils'
 
 // ---------------------------------------------------------------------------
@@ -43,20 +43,18 @@ export function SearchInput() {
     (q: string) => {
       clearTimeout(timerRef.current)
       timerRef.current = setTimeout(() => {
-        // Clone current params — preserves output_types, tag_ids, etc.
         const sp = new URLSearchParams(searchParams.toString())
         if (q.trim()) {
           sp.set('q', q.trim())
         } else {
           sp.delete('q')
         }
-        // Always reset to page 1 on a new search.
         sp.delete('page')
         const qs = sp.toString()
-        router.push(qs ? `/prompts?${qs}` : '/prompts')
+        router.push(qs ? `/?${qs}` : '/')
       }, 300)
     },
-    [router, searchParams],
+    [router, searchParams]
   )
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -72,13 +70,14 @@ export function SearchInput() {
     sp.delete('q')
     sp.delete('page')
     const qs = sp.toString()
-    router.push(qs ? `/prompts?${qs}` : '/prompts')
+    router.push(qs ? `/?${qs}` : '/')
   }
 
   return (
     <div className="relative mx-auto max-w-md">
-      <Search
-        className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+      <Ti
+        name="search"
+        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
         aria-hidden
       />
       <input
@@ -89,10 +88,11 @@ export function SearchInput() {
         aria-label="Tìm kiếm prompt"
         autoComplete="off"
         className={cn(
-          'h-9 w-full rounded-full border bg-muted/50 pl-9 text-sm outline-none',
+          'h-9 w-full rounded-[40px] border-[0.5px] border-[rgba(0,0,0,0.08)] bg-white pl-9 text-[13px] text-foreground outline-none',
           'ring-offset-background placeholder:text-muted-foreground',
-          'focus:bg-background focus:ring-2 focus:ring-ring focus:ring-offset-2',
-          value ? 'pr-8' : 'pr-4',
+          'focus:border-[#c47d5a] focus:ring-0',
+          'transition-colors duration-150',
+          value ? 'pr-8' : 'pr-4'
         )}
       />
       {value && (
@@ -102,7 +102,7 @@ export function SearchInput() {
           aria-label="Xoá tìm kiếm"
           className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-muted-foreground transition-colors hover:text-foreground"
         >
-          <X className="h-3.5 w-3.5" aria-hidden />
+          <Ti name="x" className="text-sm" aria-hidden />
         </button>
       )}
     </div>
@@ -115,9 +115,10 @@ export function SearchInput() {
 
 export function SearchInputFallback() {
   return (
-    <form action="/prompts" method="GET" role="search" className="relative mx-auto max-w-md">
-      <Search
-        className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+    <form action="/" method="GET" role="search" className="relative mx-auto max-w-md">
+      <Ti
+        name="search"
+        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
         aria-hidden
       />
       <input
@@ -125,7 +126,7 @@ export function SearchInputFallback() {
         name="q"
         placeholder="Tìm kiếm prompt…"
         aria-label="Tìm kiếm prompt"
-        className="h-9 w-full rounded-full border bg-muted/50 pl-9 pr-4 text-sm outline-none ring-offset-background placeholder:text-muted-foreground focus:bg-background focus:ring-2 focus:ring-ring focus:ring-offset-2"
+        className="h-9 w-full rounded-[40px] border-[0.5px] border-[rgba(0,0,0,0.08)] bg-white pl-9 pr-4 text-[13px] text-foreground outline-none ring-offset-background transition-colors duration-150 placeholder:text-muted-foreground focus:border-[#c47d5a] focus:ring-0"
       />
     </form>
   )

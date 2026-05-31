@@ -4,48 +4,33 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    --background: 45 30% 96%;
+    --foreground: 40 7% 17%;
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 40 7% 17%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 221.2 83.2% 53.3%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 221.2 83.2% 53.3%;
-    --radius: 0.5rem;
-  }
+    --popover-foreground: 40 7% 17%;
+    --primary: 18 50% 56%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 0 0% 96%;
+    --secondary-foreground: 40 7% 17%;
+    --muted: 0 0% 96%;
+    --muted-foreground: 40 5% 45%;
+    --accent: 0 0% 96%;
+    --accent-foreground: 40 7% 17%;
+    --destructive: 0 62.8% 40%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 0 0% 90%;
+    --input: 0 0% 93%;
+    --ring: 18 50% 56%;
+    --radius: 0.75rem;
 
-  .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 217.2 91.2% 59.8%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 224.3 76.3% 48%;
+    /* Category colours */
+    --cat-image: 207 42% 56%;
+    --cat-video: 17 56% 54%;
+    --cat-text: 43 50% 45%;
+    --cat-logo: 87 12% 50%;
+    --cat-poster: 288 32% 58%;
   }
 }
 
@@ -56,4 +41,86 @@
   body {
     @apply bg-background text-foreground;
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* Masonry layout                                                      */
+/* ------------------------------------------------------------------ */
+
+.masonry {
+  columns: 4;
+  column-gap: 10px;
+  padding: 0 20px;
+}
+
+@media (max-width: 1200px) {
+  .masonry {
+    columns: 3;
+    padding: 0 16px;
+  }
+}
+
+@media (max-width: 1024px) {
+  .masonry {
+    columns: 2;
+    padding: 0 14px;
+  }
+}
+
+@media (max-width: 768px) {
+  .masonry {
+    columns: 2;
+    padding: 0 10px;
+  }
+}
+
+.masonry-item {
+  break-inside: avoid;
+  margin-bottom: 10px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Custom scrollbar for filter tabs & prompt box                       */
+/* ------------------------------------------------------------------ */
+
+.custom-scrollbar::-webkit-scrollbar {
+  height: 4px;
+  width: 4px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.12);
+  border-radius: 4px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.2);
+}
+
+/* ------------------------------------------------------------------ */
+/* Sonner toast — dark pill, bottom-center                             */
+/* ------------------------------------------------------------------ */
+
+[data-sonner-toaster] {
+  --normal-bg: #2c2a25 !important;
+  --normal-text: #f8f6f1 !important;
+  --normal-border: transparent !important;
+  --success-bg: #2c2a25 !important;
+  --success-text: #f8f6f1 !important;
+  --success-border: transparent !important;
+  --error-bg: hsl(0 62.8% 30.6%) !important;
+  --error-text: hsl(0 0% 100%) !important;
+  --error-border: transparent !important;
+  border-radius: 40px !important;
+  font-family: 'Outfit', system-ui, sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+}
+
+[data-sonner-toast] {
+  border-radius: 40px !important;
 }

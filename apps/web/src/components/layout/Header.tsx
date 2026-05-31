@@ -1,15 +1,9 @@
 import { Suspense } from 'react'
 import Link from 'next/link'
-import { Layers } from 'lucide-react'
 
 import { MobileMenu } from './MobileMenu'
 import { SearchInput, SearchInputFallback } from './SearchInput'
-
-// ---------------------------------------------------------------------------
-// Desktop nav links
-// ---------------------------------------------------------------------------
-
-const NAV_LINKS = [{ href: '/prompts', label: 'Khám phá' }]
+import { getPrompts } from '@/lib/api/prompts'
 
 // ---------------------------------------------------------------------------
 // Header — Server Component
@@ -17,44 +11,42 @@ const NAV_LINKS = [{ href: '/prompts', label: 'Khám phá' }]
 // doesn't force the whole layout into dynamic rendering.
 // ---------------------------------------------------------------------------
 
-export function Header() {
+export async function Header() {
+  // Fetch total prompt count for the counter
+  let totalPrompts = 0
+  try {
+    const data = await getPrompts({ page_size: 1 })
+    totalPrompts = data.total
+  } catch {
+    // Gracefully fall back to no counter
+  }
+
   return (
-    <header className="sticky top-0 z-30 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <header className="sticky top-0 z-30 w-full border-b border-[rgba(0,0,0,0.05)] bg-[#f8f6f1]/95 backdrop-blur supports-[backdrop-filter]:bg-[#f8f6f1]/60">
       <div className="mx-auto flex h-14 max-w-7xl items-center gap-3 px-4 sm:gap-4 sm:px-6">
         {/* ── Logo ─────────────────────────────────────────────────── */}
         <Link
           href="/"
-          className="flex shrink-0 items-center gap-2 text-foreground"
+          className="flex shrink-0 items-center gap-0 font-accent text-[18px] font-semibold tracking-tight text-foreground"
           aria-label="PromptVault — Trang chủ"
         >
-          <Layers className="h-5 w-5 text-primary" />
-          <span className="hidden font-bold sm:inline-block">PromptVault</span>
+          <span>Prompt</span>
+          <span className="text-[#c47d5a]">Vault</span>
         </Link>
 
         {/* ── Search ──────────────────────────────────────────────── */}
-        {/*
-         * Suspense fallback = static <form> that works without JS.
-         * Once hydrated, SearchInput takes over with debounced URL updates
-         * that preserve active filter params (output_types, tag_ids).
-         */}
         <div className="flex-1">
           <Suspense fallback={<SearchInputFallback />}>
             <SearchInput />
           </Suspense>
         </div>
 
-        {/* ── Desktop nav ─────────────────────────────────────────── */}
-        <nav className="hidden items-center gap-1 md:flex" aria-label="Điều hướng chính">
-          {NAV_LINKS.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
-            >
-              {link.label}
-            </Link>
-          ))}
-        </nav>
+        {/* ── Prompt counter ──────────────────────────────────────── */}
+        {totalPrompts > 0 && (
+          <span className="hidden text-xs text-muted-foreground sm:inline-block">
+            {totalPrompts.toLocaleString('vi-VN')} prompts
+          </span>
+        )}
 
         {/* ── Mobile menu (client island) ─────────────────────────── */}
         <MobileMenu />

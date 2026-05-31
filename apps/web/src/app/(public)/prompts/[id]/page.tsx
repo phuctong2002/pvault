@@ -1,21 +1,16 @@
 /**
- * T-16 — Prompt detail page.
+ * T-16 — Prompt detail page (light theme).
  *
  * Route: /prompts/[id]
  * Server Component — ISR 60s.
- *
- * Renders differently by output_type:
- *   image / logo / poster  →  MediaGallery (grid + lightbox)
- *   video                  →  HTML5 <video> player
- *   text                   →  prompt content only (no media section)
- *
- * Below the content: metadata table + up to 4 related prompts.
+ * Preserved for SEO — modal is the primary gallery UX.
  */
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import Script from 'next/script'
-import { Calendar, ChevronRight } from 'lucide-react'
+
+import { Ti } from '@/lib/icons'
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://promptvault.io'
 
@@ -82,18 +77,15 @@ export default async function PromptDetailPage({ params }: PromptDetailPageProps
   const id = Number(params.id)
   if (!Number.isFinite(id) || id <= 0) notFound()
 
-  // Primary fetch — result is deduplicated with generateMetadata's call.
   const prompt = await getPromptById(id)
   if (!prompt) notFound()
 
-  // Related prompts — same output type, exclude current prompt, max 4.
   const relatedData = await getPrompts({
     output_types: [prompt.output_type],
     page_size: 5,
   })
   const related = relatedData.items.filter((p) => p.id !== prompt.id).slice(0, 4)
 
-  // Derived rendering flags
   const { label: typeLabel } = OUTPUT_TYPE_META[prompt.output_type]
   const isImageLike = ['image', 'logo', 'poster'].includes(prompt.output_type)
   const isVideo = prompt.output_type === 'video'
@@ -122,14 +114,14 @@ export default async function PromptDetailPage({ params }: PromptDetailPageProps
         <Link href="/" className="transition-colors hover:text-foreground">
           Trang chủ
         </Link>
-        <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden />
+        <Ti name="chevron-right" className="shrink-0 text-sm" aria-hidden />
         <Link
-          href={`/prompts?output_types=${prompt.output_type}`}
+          href={`/?output_types=${prompt.output_type}`}
           className="transition-colors hover:text-foreground"
         >
           {typeLabel}
         </Link>
-        <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden />
+        <Ti name="chevron-right" className="shrink-0 text-sm" aria-hidden />
         <span className="max-w-xs truncate font-medium text-foreground">{prompt.title}</span>
       </nav>
 
@@ -148,7 +140,7 @@ export default async function PromptDetailPage({ params }: PromptDetailPageProps
 
         <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
           <span className="flex items-center gap-1.5">
-            <Calendar className="h-3.5 w-3.5" aria-hidden />
+            <Ti name="calendar" className="text-sm" aria-hidden />
             {new Date(prompt.created_at).toLocaleDateString('vi-VN', {
               year: 'numeric',
               month: 'long',
@@ -160,7 +152,7 @@ export default async function PromptDetailPage({ params }: PromptDetailPageProps
 
       {/* ── Media section ─────────────────────────────────────────── */}
       {isVideo && videoFile && (
-        <div className="mb-8 overflow-hidden rounded-xl border bg-black shadow-sm">
+        <div className="mb-8 overflow-hidden rounded-xl border border-[rgba(0,0,0,0.05)] bg-black shadow-sm">
           <video
             controls
             preload="metadata"
@@ -186,27 +178,27 @@ export default async function PromptDetailPage({ params }: PromptDetailPageProps
 
       {/* ── Prompt content ────────────────────────────────────────── */}
       <div className="mb-8 space-y-5">
-        <section className="rounded-xl border bg-muted/30 p-5">
+        <section className="rounded-xl border-[0.5px] border-[rgba(0,0,0,0.05)] bg-muted p-5">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+            <h2 className="font-mono text-[11px] font-medium uppercase tracking-[0.5px] text-muted-foreground">
               Prompt
             </h2>
             <CopyButton text={prompt.content} />
           </div>
-          <pre className="whitespace-pre-wrap break-words font-mono text-sm leading-relaxed text-foreground">
+          <pre className="whitespace-pre-wrap break-words font-mono text-sm leading-relaxed text-[#5a5650]">
             {prompt.content}
           </pre>
         </section>
 
         {prompt.negative_prompt && (
-          <section className="rounded-xl border border-destructive/20 bg-destructive/5 p-5">
+          <section className="rounded-xl border border-red-200 bg-red-50 p-5">
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+              <h2 className="font-mono text-[11px] font-medium uppercase tracking-[0.5px] text-muted-foreground">
                 Negative Prompt
               </h2>
               <CopyButton text={prompt.negative_prompt} />
             </div>
-            <pre className="whitespace-pre-wrap break-words font-mono text-sm leading-relaxed text-foreground">
+            <pre className="whitespace-pre-wrap break-words font-mono text-sm leading-relaxed text-[#5a5650]">
               {prompt.negative_prompt}
             </pre>
           </section>
@@ -238,21 +230,21 @@ export default async function PromptDetailPage({ params }: PromptDetailPageProps
           <div className="mb-5 flex items-center justify-between">
             <h2 className="text-xl font-bold text-foreground">Prompt liên quan</h2>
             <Link
-              href={`/prompts?output_types=${prompt.output_type}`}
-              className="text-sm text-primary transition-colors hover:underline"
+              href={`/?output_types=${prompt.output_type}`}
+              className="text-sm text-[#c47d5a] transition-colors hover:underline"
             >
-              Xem thêm →
+              Xem thêm &rarr;
             </Link>
           </div>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {related.map((p) => (
-              <PromptCard key={p.id} prompt={p} />
+              <PromptCard key={p.id} prompt={p} href={`/prompts/${p.id}`} />
             ))}
           </div>
         </section>
       )}
 
-      {/* ── JSON-LD structured data (T-30) ────────────────────────── */}
+      {/* ── JSON-LD ───────────────────────────────────────────────── */}
       <Script
         id={`jsonld-prompt-${prompt.id}`}
         type="application/ld+json"
@@ -282,12 +274,12 @@ export default async function PromptDetailPage({ params }: PromptDetailPageProps
 }
 
 // ---------------------------------------------------------------------------
-// Small helper — no need for a separate file
+// MetaItem helper
 // ---------------------------------------------------------------------------
 
 function MetaItem({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border bg-card p-3.5">
+    <div className="rounded-lg border border-[rgba(0,0,0,0.05)] bg-white p-3.5">
       <dt className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
         {label}
       </dt>

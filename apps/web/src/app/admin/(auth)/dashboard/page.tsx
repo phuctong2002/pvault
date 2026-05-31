@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { FileText, ScrollText, Tag } from 'lucide-react'
+
+import { Ti } from '@/lib/icons'
 
 export const metadata: Metadata = {
   title: 'Dashboard — Admin',
@@ -12,22 +13,22 @@ const QUICK_LINKS = [
     href: '/admin/prompts/new',
     label: 'Tạo Prompt mới',
     desc: 'Thêm prompt mới vào thư viện',
-    Icon: FileText,
-    color: 'bg-blue-50 text-blue-600 dark:bg-blue-900/20 dark:text-blue-400',
+    icon: 'file-text',
+    color: 'bg-blue-50 text-blue-600',
   },
   {
     href: '/admin/tags',
     label: 'Quản lý Tags',
     desc: 'Tạo, sửa, xoá tags',
-    Icon: Tag,
-    color: 'bg-purple-50 text-purple-600 dark:bg-purple-900/20 dark:text-purple-400',
+    icon: 'tag',
+    color: 'bg-purple-50 text-purple-600',
   },
   {
     href: '/admin/audit-logs',
     label: 'Audit Log',
     desc: 'Xem nhật ký thao tác',
-    Icon: ScrollText,
-    color: 'bg-amber-50 text-amber-600 dark:bg-amber-900/20 dark:text-amber-400',
+    icon: 'scroll-text',
+    color: 'bg-amber-50 text-amber-600',
   },
 ]
 
@@ -40,7 +41,7 @@ export default function AdminDashboardPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        {QUICK_LINKS.map(({ href, label, desc, Icon, color }) => (
+        {QUICK_LINKS.map(({ href, label, desc, icon, color }) => (
           <Link
             key={href}
             href={href}
@@ -49,7 +50,7 @@ export default function AdminDashboardPage() {
             <span
               className={`inline-flex h-10 w-10 items-center justify-center rounded-lg ${color}`}
             >
-              <Icon className="h-5 w-5" aria-hidden />
+              <Ti name={icon} className="text-lg" aria-hidden />
             </span>
             <div>
               <p className="text-sm font-semibold text-foreground">{label}</p>
@@ -68,13 +69,13 @@ export default function AdminDashboardPage() {
             rel="noopener noreferrer"
             className="rounded-md border bg-muted/50 px-3 py-1.5 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
           >
-            📄 Swagger Docs
+            Swagger Docs
           </a>
           <Link
             href="/prompts"
             className="rounded-md border bg-muted/50 px-3 py-1.5 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
           >
-            🌐 Trang public
+            Trang public
           </Link>
         </div>
       </div>

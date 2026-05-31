@@ -5,9 +5,9 @@
  */
 
 import { useState, useTransition } from 'react'
-import { Edit2, Loader2, Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 
+import { Ti } from '@/lib/icons'
 import { adminCreateTag, adminDeleteTag, adminUpdateTag } from '@/lib/api/admin'
 import type { TagResponse } from '@/types/api'
 
@@ -132,9 +132,9 @@ export function TagManagerClient({ initialTags }: TagManagerClientProps) {
             className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
           >
             {isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              <Ti name="loader" className="animate-spin text-base" aria-hidden />
             ) : (
-              <Plus className="h-4 w-4" aria-hidden />
+              <Ti name="plus" className="text-base" aria-hidden />
             )}
             Tạo
           </button>
@@ -230,7 +230,7 @@ export function TagManagerClient({ initialTags }: TagManagerClientProps) {
                         className="rounded p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
                         title="Chỉnh sửa"
                       >
-                        <Edit2 className="h-4 w-4" aria-hidden />
+                        <Ti name="edit" className="text-base" aria-hidden />
                       </button>
                       <button
                         type="button"
@@ -238,7 +238,7 @@ export function TagManagerClient({ initialTags }: TagManagerClientProps) {
                         className="rounded p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                         title="Xoá"
                       >
-                        <Trash2 className="h-4 w-4" aria-hidden />
+                        <Ti name="trash" className="text-base" aria-hidden />
                       </button>
                     </div>
                   </td>
@@ -280,7 +280,7 @@ export function TagManagerClient({ initialTags }: TagManagerClientProps) {
                 onClick={() => handleDeleteConfirm(deleteId)}
                 className="inline-flex items-center gap-1.5 rounded-md bg-destructive px-4 py-2 text-sm font-medium text-destructive-foreground hover:bg-destructive/90 disabled:opacity-50"
               >
-                {isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+                {isPending && <Ti name="loader" className="animate-spin text-base" aria-hidden />}
                 Xoá
               </button>
             </div>

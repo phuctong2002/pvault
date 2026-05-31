@@ -18,7 +18,7 @@ import { useRouter } from 'next/navigation'
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Loader2 } from 'lucide-react'
+import { Ti } from '@/lib/icons'
 import { toast } from 'sonner'
 
 import { adminCreatePrompt, adminUpdatePrompt, type PromptPayload } from '@/lib/api/admin'
@@ -451,7 +451,7 @@ export function PromptForm({ prompt, availableTags }: PromptFormProps) {
               disabled={isSubmitting}
               className="inline-flex items-center gap-2 rounded-md bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
             >
-              {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+              {isSubmitting && <Ti name="loader" className="animate-spin text-base" aria-hidden />}
               {isEdit ? 'Lưu thay đổi' : 'Tạo Prompt'}
             </button>
           </div>

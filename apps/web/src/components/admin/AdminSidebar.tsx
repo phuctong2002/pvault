@@ -8,8 +8,8 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { BarChart3, FileText, Layers, ScrollText, Tag } from 'lucide-react'
 
+import { Ti } from '@/lib/icons'
 import { cn } from '@/lib/utils'
 
 // ---------------------------------------------------------------------------
@@ -17,10 +17,10 @@ import { cn } from '@/lib/utils'
 // ---------------------------------------------------------------------------
 
 const NAV_ITEMS = [
-  { href: '/admin/dashboard', label: 'Dashboard', Icon: BarChart3 },
-  { href: '/admin/prompts', label: 'Prompts', Icon: FileText },
-  { href: '/admin/tags', label: 'Tags', Icon: Tag },
-  { href: '/admin/audit-logs', label: 'Audit Log', Icon: ScrollText },
+  { href: '/admin/dashboard', label: 'Dashboard', icon: 'dashboard' },
+  { href: '/admin/prompts', label: 'Prompts', icon: 'file-text' },
+  { href: '/admin/tags', label: 'Tags', icon: 'tag' },
+  { href: '/admin/audit-logs', label: 'Audit Log', icon: 'scroll-text' },
 ]
 
 // ---------------------------------------------------------------------------
@@ -43,7 +43,7 @@ export function AdminSidebar({ collapsed = false }: AdminSidebarProps) {
     >
       {/* Logo */}
       <div className="flex h-14 items-center gap-2 border-b px-4">
-        <Layers className="h-5 w-5 shrink-0 text-primary" aria-hidden />
+        <Ti name="layers" className="shrink-0 text-lg text-primary" aria-hidden />
         {!collapsed && (
           <div className="flex flex-col leading-none">
             <span className="text-sm font-bold text-foreground">PromptVault</span>
@@ -54,7 +54,7 @@ export function AdminSidebar({ collapsed = false }: AdminSidebarProps) {
 
       {/* Navigation */}
       <nav className="flex-1 space-y-0.5 p-2" aria-label="Admin navigation">
-        {NAV_ITEMS.map(({ href, label, Icon }) => {
+        {NAV_ITEMS.map(({ href, label, icon }) => {
           const active = pathname === href || pathname.startsWith(href + '/')
           return (
             <Link
@@ -69,7 +69,7 @@ export function AdminSidebar({ collapsed = false }: AdminSidebarProps) {
                 collapsed && 'justify-center px-2'
               )}
             >
-              <Icon className="h-4 w-4 shrink-0" aria-hidden />
+              <Ti name={icon} className="shrink-0 text-base" aria-hidden />
               {!collapsed && <span>{label}</span>}
             </Link>
           )

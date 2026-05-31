@@ -6,10 +6,10 @@
 
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
-import { Edit2, Eye, Loader2, Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { OUTPUT_TYPE_META } from '@/components/prompt/OutputTypeBadge'
+import { Ti } from '@/lib/icons'
 import { adminDeletePrompt, adminUpdatePromptStatus } from '@/lib/api/admin'
 import { cn } from '@/lib/utils'
 import type { PaginatedResponse, PromptListItem, PromptStatus } from '@/types/api'
@@ -19,9 +19,9 @@ import type { PaginatedResponse, PromptListItem, PromptStatus } from '@/types/ap
 // ---------------------------------------------------------------------------
 
 const STATUS_STYLES: Record<PromptStatus, string> = {
-  published: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400',
-  draft: 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400',
-  unpublished: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400',
+  published: 'bg-emerald-100 text-emerald-700',
+  draft: 'bg-zinc-100 text-zinc-600',
+  unpublished: 'bg-amber-100 text-amber-700',
 }
 const STATUS_LABELS: Record<PromptStatus, string> = {
   published: 'Published',
@@ -100,13 +100,13 @@ export function PromptTableClient({ initialData, page, q }: PromptTableClientPro
       {/* Header row */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
-          {total.toLocaleString('vi-VN')} prompt · trang {page}/{total_pages}
+          {total.toLocaleString('vi-VN')} prompt &middot; trang {page}/{total_pages}
         </p>
         <Link
           href="/admin/prompts/new"
           className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
         >
-          <Plus className="h-4 w-4" aria-hidden />
+          <Ti name="plus" className="text-base" aria-hidden />
           Tạo mới
         </Link>
       </div>
@@ -136,11 +136,8 @@ export function PromptTableClient({ initialData, page, q }: PromptTableClientPro
                 </tr>
               ) : (
                 prompts.map((prompt) => {
-                  const {
-                    label: typeLabel,
-                    Icon: TypeIcon,
-                    classes,
-                  } = OUTPUT_TYPE_META[prompt.output_type]
+                  const { label: typeLabel, color: typeColor } =
+                    OUTPUT_TYPE_META[prompt.output_type]
                   return (
                     <tr key={prompt.id} className="bg-card transition-colors hover:bg-muted/30">
                       <td className="px-4 py-3 text-muted-foreground">#{prompt.id}</td>
@@ -152,12 +149,9 @@ export function PromptTableClient({ initialData, page, q }: PromptTableClientPro
                       </td>
                       <td className="px-4 py-3">
                         <span
-                          className={cn(
-                            'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium',
-                            classes
-                          )}
+                          className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium text-white"
+                          style={{ backgroundColor: typeColor }}
                         >
-                          <TypeIcon className="h-3 w-3" aria-hidden />
                           {typeLabel}
                         </span>
                       </td>
@@ -193,14 +187,14 @@ export function PromptTableClient({ initialData, page, q }: PromptTableClientPro
                             title="Xem public"
                             className="rounded p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
                           >
-                            <Eye className="h-4 w-4" aria-hidden />
+                            <Ti name="eye" className="text-base" aria-hidden />
                           </Link>
                           <Link
                             href={`/admin/prompts/${prompt.id}/edit`}
                             title="Chỉnh sửa"
                             className="rounded p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
                           >
-                            <Edit2 className="h-4 w-4" aria-hidden />
+                            <Ti name="edit" className="text-base" aria-hidden />
                           </Link>
                           <button
                             type="button"
@@ -208,7 +202,7 @@ export function PromptTableClient({ initialData, page, q }: PromptTableClientPro
                             title="Xoá"
                             className="rounded p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                           >
-                            <Trash2 className="h-4 w-4" aria-hidden />
+                            <Ti name="trash" className="text-base" aria-hidden />
                           </button>
                         </div>
                       </td>
@@ -229,7 +223,7 @@ export function PromptTableClient({ initialData, page, q }: PromptTableClientPro
               href={pageUrl(page - 1)}
               className="rounded-md border px-3 py-1.5 text-sm hover:bg-accent"
             >
-              ← Trước
+              &larr; Trước
             </Link>
           )}
           {Array.from({ length: Math.min(total_pages, 7) }, (_, i) => {
@@ -252,7 +246,7 @@ export function PromptTableClient({ initialData, page, q }: PromptTableClientPro
               href={pageUrl(page + 1)}
               className="rounded-md border px-3 py-1.5 text-sm hover:bg-accent"
             >
-              Sau →
+              Sau &rarr;
             </Link>
           )}
         </div>
@@ -288,7 +282,7 @@ export function PromptTableClient({ initialData, page, q }: PromptTableClientPro
                 onClick={() => handleDeleteConfirm(confirmDeleteId)}
                 className="inline-flex items-center gap-1.5 rounded-md bg-destructive px-4 py-2 text-sm font-medium text-destructive-foreground hover:bg-destructive/90 disabled:opacity-50"
               >
-                {isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+                {isPending && <Ti name="loader" className="animate-spin text-base" aria-hidden />}
                 Xoá
               </button>
             </div>

@@ -10,11 +10,10 @@
  */
 
 import { useEffect } from 'react'
-import { X } from 'lucide-react'
 
 import { OUTPUT_TYPE_META } from '@/components/prompt/OutputTypeBadge'
 import { TagBadge } from '@/components/prompt/TagBadge'
-import { cn } from '@/lib/utils'
+import { Ti } from '@/lib/icons'
 import type { OutputType, TagResponse } from '@/types/api'
 import type { UploadedFile } from '@/components/admin/media/MediaUpload'
 
@@ -52,11 +51,8 @@ export function PromptPreviewModal({
   const { title, content, output_type, negative_prompt, model_suggestion, temperature, tags } =
     formValues
 
-  const {
-    label: typeLabel,
-    Icon: TypeIcon,
-    classes: typeClasses,
-  } = OUTPUT_TYPE_META[output_type] ?? OUTPUT_TYPE_META.image
+  const { label: typeLabel, color: typeColor } =
+    OUTPUT_TYPE_META[output_type] ?? OUTPUT_TYPE_META.image
 
   // Lock body scroll
   useEffect(() => {
@@ -94,12 +90,12 @@ export function PromptPreviewModal({
           aria-label="Đóng preview"
           className="absolute right-4 top-4 rounded-full p-1.5 text-muted-foreground hover:bg-accent"
         >
-          <X className="h-5 w-5" aria-hidden />
+          <Ti name="x" className="text-lg" aria-hidden />
         </button>
 
         {/* Preview label */}
         <div className="flex items-center gap-2 border-b px-5 py-3">
-          <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-700 dark:bg-amber-900/30 dark:text-amber-400">
+          <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-700">
             Preview
           </span>
           <span className="text-xs text-muted-foreground">Đây là giao diện người dùng sẽ thấy</span>
@@ -111,12 +107,9 @@ export function PromptPreviewModal({
           <div>
             <div className="mb-2 flex flex-wrap items-center gap-2">
               <span
-                className={cn(
-                  'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium',
-                  typeClasses
-                )}
+                className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium text-white"
+                style={{ backgroundColor: typeColor }}
               >
-                <TypeIcon className="h-3 w-3" aria-hidden />
                 {typeLabel}
               </span>
               {tags.map((tag) => (

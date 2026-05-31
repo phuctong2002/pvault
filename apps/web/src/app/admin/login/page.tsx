@@ -18,7 +18,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Eye, EyeOff, Lock, Mail, ShieldAlert } from 'lucide-react'
+import { Ti } from '@/lib/icons'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -102,7 +102,7 @@ function LoginForm() {
         {/* Header */}
         <div className="mb-8 flex flex-col items-center gap-2 text-center">
           <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-            <Lock className="h-6 w-6 text-primary" />
+            <Ti name="lock" className="text-xl text-primary" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">PromptVault Admin</h1>
           <p className="text-sm text-muted-foreground">Đăng nhập để quản lý nội dung</p>
@@ -119,7 +119,7 @@ function LoginForm() {
                 : 'border-destructive/30 bg-destructive/10 text-destructive'
             )}
           >
-            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
+            <Ti name="shield-alert" className="mt-0.5 shrink-0 text-base" />
             <span>{globalError}</span>
           </div>
         )}
@@ -130,7 +130,10 @@ function LoginForm() {
           <div className="space-y-1.5">
             <Label htmlFor="email">Email</Label>
             <div className="relative">
-              <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Ti
+                name="mail"
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+              />
               <Input
                 id="email"
                 type="email"
@@ -152,7 +155,10 @@ function LoginForm() {
           <div className="space-y-1.5">
             <Label htmlFor="password">Mật khẩu</Label>
             <div className="relative">
-              <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Ti
+                name="lock"
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+              />
               <Input
                 id="password"
                 type={showPassword ? 'text' : 'password'}
@@ -171,7 +177,11 @@ function LoginForm() {
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                 aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
               >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                {showPassword ? (
+                  <Ti name="eye-off" className="text-base" />
+                ) : (
+                  <Ti name="eye" className="text-base" />
+                )}
               </button>
             </div>
             {errors.password && (

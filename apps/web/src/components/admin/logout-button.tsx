@@ -7,10 +7,10 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { LogOut } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
+import { Ti } from '@/lib/icons'
 import { logoutApi } from '@/lib/api/auth'
 import { clearAccessToken, getAccessToken } from '@/lib/auth-cookies'
 
@@ -43,7 +43,7 @@ export function LogoutButton() {
       disabled={loading}
       className="gap-1.5 text-muted-foreground hover:text-foreground"
     >
-      <LogOut className="h-4 w-4" />
+      <Ti name="logout" className="text-base" />
       {loading ? 'Đang đăng xuất…' : 'Đăng xuất'}
     </Button>
   )

@@ -1,50 +1,49 @@
 import type { OutputType } from '@/types/api'
-import { FileText, ImageIcon, LayoutTemplate, Layers, Video } from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 
 // ---------------------------------------------------------------------------
-// Metadata per output type
+// Metadata per output type — category colors for the light theme
 // ---------------------------------------------------------------------------
 
 interface TypeMeta {
   label: string
-  Icon: LucideIcon
-  classes: string
+  color: string
+  bg: string
+  light: string
 }
 
-/** Exported so filter components can reuse the same icon/colour mapping. */
+/** Exported so filter components can reuse the same colour mapping. */
 export const OUTPUT_TYPE_META: Record<OutputType, TypeMeta> = {
   image: {
-    label: 'Image',
-    Icon: ImageIcon,
-    classes:
-      'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
+    label: 'Concept Art',
+    color: '#5a8fbf',
+    bg: 'rgba(90, 143, 191, 0.1)',
+    light: 'rgba(90, 143, 191, 0.05)',
   },
   video: {
     label: 'Video',
-    Icon: Video,
-    classes:
-      'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300',
+    color: '#d4805a',
+    bg: 'rgba(212, 128, 90, 0.1)',
+    light: 'rgba(212, 128, 90, 0.05)',
   },
   text: {
-    label: 'Text',
-    Icon: FileText,
-    classes:
-      'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
+    label: 'Product',
+    color: '#c4a24e',
+    bg: 'rgba(196, 162, 78, 0.1)',
+    light: 'rgba(196, 162, 78, 0.05)',
   },
   logo: {
-    label: 'Logo',
-    Icon: Layers,
-    classes:
-      'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300',
+    label: 'Architecture',
+    color: '#7a8f6e',
+    bg: 'rgba(122, 143, 110, 0.1)',
+    light: 'rgba(122, 143, 110, 0.05)',
   },
   poster: {
-    label: 'Poster',
-    Icon: LayoutTemplate,
-    classes:
-      'bg-pink-100 text-pink-700 dark:bg-pink-900/40 dark:text-pink-300',
+    label: 'Portrait',
+    color: '#b07cc3',
+    bg: 'rgba(176, 124, 195, 0.1)',
+    light: 'rgba(176, 124, 195, 0.05)',
   },
 }
 
@@ -58,17 +57,16 @@ interface OutputTypeBadgeProps {
 }
 
 export function OutputTypeBadge({ type, className }: OutputTypeBadgeProps) {
-  const { label, Icon, classes } = OUTPUT_TYPE_META[type] ?? OUTPUT_TYPE_META.image
+  const meta = OUTPUT_TYPE_META[type] ?? OUTPUT_TYPE_META.image
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium',
-        classes,
-        className,
+        'inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium text-white',
+        className
       )}
+      style={{ backgroundColor: meta.color }}
     >
-      <Icon className="h-3 w-3" aria-hidden />
-      {label}
+      {meta.label}
     </span>
   )
 }

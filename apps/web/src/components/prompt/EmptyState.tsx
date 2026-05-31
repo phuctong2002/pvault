@@ -1,4 +1,4 @@
-import { SearchX } from 'lucide-react'
+import { Ti } from '@/lib/icons'
 
 interface EmptyStateProps {
   query?: string
@@ -8,7 +8,7 @@ export function EmptyState({ query }: EmptyStateProps) {
   return (
     <div className="flex flex-col items-center justify-center gap-4 py-20 text-center">
       <div className="flex h-16 w-16 items-center justify-center rounded-full bg-muted">
-        <SearchX className="h-8 w-8 text-muted-foreground" aria-hidden />
+        <Ti name="search-off" className="text-2xl text-muted-foreground" aria-hidden />
       </div>
 
       <div className="space-y-1">
