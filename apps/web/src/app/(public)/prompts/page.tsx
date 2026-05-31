@@ -98,7 +98,7 @@ export default async function PromptsPage({ searchParams }: PromptsPageProps) {
   const filterKey = [...outputTypes].sort().join(',') + '|' + [...tagIds].sort().join(',')
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:py-8">
+    <div className="px-4 py-6 sm:px-6 lg:py-8">
       {/* ── Page header ───────────────────────────────────────────── */}
       <div className="mb-2 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
         <h1 className="text-2xl font-bold tracking-tight text-foreground">

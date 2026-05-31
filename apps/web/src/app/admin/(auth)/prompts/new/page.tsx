@@ -12,7 +12,7 @@ export default async function NewPromptPage() {
   const tags = await getTags().catch(() => [])
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div>
       <div className="mb-6">
         <h1 className="text-2xl font-bold tracking-tight text-foreground">Tạo Prompt mới</h1>
         <p className="mt-1 text-sm text-muted-foreground">

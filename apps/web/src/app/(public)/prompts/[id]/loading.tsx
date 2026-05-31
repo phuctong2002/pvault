@@ -3,7 +3,7 @@
  */
 export default function PromptDetailLoading() {
   return (
-    <div className="mx-auto max-w-4xl animate-pulse px-4 py-8 sm:px-6 lg:py-10">
+    <div className="animate-pulse px-4 py-8 sm:px-6 lg:py-10">
       {/* Breadcrumb */}
       <div className="mb-6 flex items-center gap-2">
         <div className="h-4 w-16 rounded bg-muted" />

@@ -39,7 +39,7 @@ export default async function EditPromptPage({ params }: EditPromptPageProps) {
   const prompt: PromptResponse = await promptRes.json()
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div>
       <div className="mb-6">
         <h1 className="text-2xl font-bold tracking-tight text-foreground">
           Chỉnh sửa Prompt #{id}

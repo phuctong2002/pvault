@@ -15,7 +15,7 @@ const LINKS = [
 export function Footer() {
   return (
     <footer className="border-t border-[rgba(0,0,0,0.05)] bg-[#f8f6f1]">
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+      <div className="px-4 py-8 sm:px-6">
         {/* Top row */}
         <div className="flex flex-col items-center gap-6 sm:flex-row sm:justify-between">
           {/* Brand */}

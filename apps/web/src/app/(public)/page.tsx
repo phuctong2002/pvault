@@ -95,7 +95,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   const filterKey = [...outputTypes].sort().join(',') + '|' + [...tagIds].sort().join(',')
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:py-8">
+    <main className="px-4 py-6 sm:px-6 lg:py-8">
       {/* ── Filter bar (horizontal pills) ────────────────────────── */}
       <FilterBar
         key={filterKey}

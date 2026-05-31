@@ -49,7 +49,7 @@ export default async function AdminPromptsPage({ searchParams }: PromptsPageProp
   }
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold tracking-tight text-foreground">Prompts</h1>
 

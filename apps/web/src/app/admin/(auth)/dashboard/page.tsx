@@ -34,7 +34,7 @@ const QUICK_LINKS = [
 
 export default function AdminDashboardPage() {
   return (
-    <div className="mx-auto max-w-4xl">
+    <div>
       <div className="mb-8">
         <h1 className="text-2xl font-bold tracking-tight text-foreground">Dashboard</h1>
         <p className="mt-1 text-sm text-muted-foreground">Chào mừng đến với PromptVault Admin.</p>

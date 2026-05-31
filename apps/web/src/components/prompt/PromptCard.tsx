@@ -41,7 +41,7 @@ export function PromptCard({ prompt, href, onClick }: PromptCardProps) {
             alt={prompt.title}
             width={400}
             height={0}
-            sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, (max-width: 1200px) 33vw, 25vw"
+            sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, (max-width: 1200px) 25vw, (max-width: 1600px) 20vw, 16vw"
             className="block h-auto w-full"
             loading="lazy"
             unoptimized

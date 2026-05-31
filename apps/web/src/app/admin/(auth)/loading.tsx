@@ -5,7 +5,7 @@
 
 export default function AdminLoading() {
   return (
-    <div className="mx-auto max-w-6xl animate-pulse space-y-6">
+    <div className="animate-pulse space-y-6">
       {/* Page title skeleton */}
       <div className="space-y-2">
         <div className="h-8 w-48 rounded-lg bg-muted" />

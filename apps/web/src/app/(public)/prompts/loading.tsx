@@ -6,7 +6,7 @@ import { SkeletonCard } from '@/components/prompt/SkeletonCard'
 
 export default function PromptsLoading() {
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-10">
+    <div className="px-4 py-8 sm:px-6 lg:py-10">
       {/* Header skeleton */}
       <div className="mb-6 flex items-baseline justify-between">
         <div className="h-8 w-48 animate-pulse rounded-md bg-muted" />

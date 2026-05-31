@@ -23,7 +23,7 @@ export async function Header() {
 
   return (
     <header className="sticky top-0 z-30 w-full border-b border-[rgba(0,0,0,0.05)] bg-[#f8f6f1]/95 backdrop-blur supports-[backdrop-filter]:bg-[#f8f6f1]/60">
-      <div className="mx-auto flex h-14 max-w-7xl items-center gap-3 px-4 sm:gap-4 sm:px-6">
+      <div className="flex h-14 items-center gap-3 px-4 sm:gap-4 sm:px-6">
         {/* ── Logo ─────────────────────────────────────────────────── */}
         <Link
           href="/"

@@ -99,7 +99,7 @@ export default function AuditLogsPage() {
   const total = data?.total ?? 0
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div>
       {/* Header */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>

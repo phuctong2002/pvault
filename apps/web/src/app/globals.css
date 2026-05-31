@@ -48,21 +48,27 @@
 /* ------------------------------------------------------------------ */
 
 .masonry {
-  columns: 4;
+  columns: 6;
   column-gap: 10px;
   padding: 0 20px;
 }
 
+@media (max-width: 1600px) {
+  .masonry {
+    columns: 5;
+  }
+}
+
 @media (max-width: 1200px) {
   .masonry {
-    columns: 3;
+    columns: 4;
     padding: 0 16px;
   }
 }
 
 @media (max-width: 1024px) {
   .masonry {
-    columns: 2;
+    columns: 3;
     padding: 0 14px;
   }
 }

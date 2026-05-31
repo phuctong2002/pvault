@@ -105,7 +105,7 @@ export default async function PromptDetailPage({ params }: PromptDetailPageProps
     prompt.style_reference
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:py-10">
+    <div className="px-4 py-8 sm:px-6 lg:py-10">
       {/* ── Breadcrumb ────────────────────────────────────────────── */}
       <nav
         aria-label="Breadcrumb"
